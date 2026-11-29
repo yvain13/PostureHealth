@@ -3,161 +3,655 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Posture Health</title>
-<meta name="theme-color" content="#0f1a1c">
+<title>Posi · Posture Buddy</title>
+<meta name="theme-color" content="#FFF7F0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d1a24" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Posture">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Posi">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
   :root {
-    --bg: #0f1a1c; --card: #172629; --line: #24393d; --text: #e7f2f1; --muted: #8fa8a6;
-    --accent: #5eead4; --accent-ink: #062b26; --warn: #fbbf24;
+    --bg: #FFF7F0; --card: #ffffff; --line: #f1e4da; --text: #3b2a35; --muted: #8d7a85;
+    --peach: #FF9F84; --peach-soft: #FFE6DB; --mint: #5FC79A; --mint-soft: #DDF5E8;
+    --lav: #9A86E8; --lav-soft: #ECE6FD; --butter: #FFD66B; --butter-soft: #FFF3CC;
+    --ink-on: #fff; --shadow: 0 6px 20px rgba(160, 90, 60, .10);
   }
-  * { box-sizing: border-box; }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1d1a24; --card: #2a2533; --line: #3a3345; --text: #f6ecef; --muted: #b3a4b2;
+      --peach-soft: #4a3036; --mint-soft: #233f35; --lav-soft: #353052; --butter-soft: #463d22;
+      --shadow: 0 6px 20px rgba(0, 0, 0, .3);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-    padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 32px);
-    max-width: 560px; margin-inline: auto;
+    margin: 0 auto; background: var(--bg); color: var(--text); max-width: 560px;
+    font: 16px/1.45 ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
+    padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 40px);
   }
-  h1 { font-size: 28px; margin: 4px 0 2px; letter-spacing: -0.02em; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 28px 0 10px; font-weight: 600; }
-  .sub { color: var(--muted); margin: 0; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
-  .now { border-color: var(--accent); }
-  .now .label { color: var(--accent); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
-  .now h3 { margin: 4px 0 12px; font-size: 21px; }
-  .ex { padding: 10px 0; border-top: 1px solid var(--line); }
-  .ex:first-of-type { border-top: 0; padding-top: 0; }
-  .ex b { display: block; }
-  .ex .dose { color: var(--accent); font-weight: 600; font-size: 14px; }
-  .ex p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
-  .note { color: var(--warn); font-size: 14px; margin: 10px 0 0; }
-  .timeline { display: grid; gap: 8px; }
-  .slot { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start; padding: 12px 14px; }
-  .slot time { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
-  .slot.past { opacity: .5; }
-  .slot.cur { border-color: var(--accent); }
-  .slot .t { font-weight: 600; }
-  .slot .b { color: var(--muted); font-size: 14px; }
+  h2 { font-size: 15px; margin: 28px 4px 10px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+  h2 small { margin-left: auto; font-weight: 600; color: var(--muted); font-size: 13px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 16px; box-shadow: var(--shadow); }
+  .muted { color: var(--muted); }
   button {
-    font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 12px 16px; cursor: pointer;
-    background: var(--accent); color: var(--accent-ink); width: 100%; margin-top: 10px;
+    font: inherit; font-weight: 700; border: 0; border-radius: 14px; padding: 12px 16px; cursor: pointer;
+    background: var(--peach); color: var(--ink-on); transition: transform .1s;
   }
-  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
-  textarea { width: 100%; min-height: 120px; margin-top: 10px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: 12px ui-monospace, Menlo, monospace; }
-  details { margin-top: 8px; }
-  summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
-  .day { margin: 0 0 12px; }
-  .day b { color: var(--accent); }
-  .day span { color: var(--muted); font-size: 14px; display: block; }
-  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-  .tabs button { margin: 0; }
-  .tabs button:not(.on) { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  button:active { transform: scale(.97); }
+  button.ghost { background: var(--peach-soft); color: var(--text); }
+  button.wide { width: 100%; margin-top: 10px; }
+  button:disabled { opacity: .5; }
+
+  /* Hero */
+  .hero { display: flex; align-items: center; gap: 12px; }
+  .hero .txt { flex: 1; min-width: 0; }
+  .hero h1 { margin: 0; font-size: 26px; letter-spacing: -.01em; line-height: 1.15; }
+  .hero p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip { font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--butter-soft); }
+  .chip.lav { background: var(--lav-soft); }
+  .chip.mint { background: var(--mint-soft); }
+  .bubble { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px; margin-top: 10px; font-size: 14.5px; box-shadow: var(--shadow); }
+  .bubble::before { content: ""; position: absolute; top: -7px; left: 44px; width: 12px; height: 12px; background: var(--card); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg); }
+
+  .posi .bob { animation: bob 3s ease-in-out infinite; transform-origin: 100px 170px; }
+  .posi .armL { animation: wave 3s ease-in-out infinite; transform-origin: 46px 116px; }
+  .posi .armR { animation: wave 3s ease-in-out infinite reverse; transform-origin: 154px 116px; }
+  .posi .blink { animation: blink 4.5s infinite; transform-origin: 100px 104px; }
+  .posi .sprout { animation: sway 4s ease-in-out infinite; transform-origin: 100px 50px; }
+  .posi-happy .bob { animation: hop .9s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-4px) scaleY(1.02); } }
+  @keyframes hop { 50% { transform: translateY(-10px); } }
+  @keyframes wave { 50% { transform: rotate(-6deg); } }
+  @keyframes sway { 50% { transform: rotate(8deg); } }
+  @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+  @media (prefers-reduced-motion: reduce) { .posi * { animation: none !important; } }
+
+  /* Week strip */
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; }
+  .wd { text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); }
+  .wd .dot { margin: 4px auto 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; background: var(--line); color: var(--text); }
+  .wd.rest .dot { background: var(--lav-soft); }
+  .wd.done .dot { background: var(--mint); color: #fff; }
+  .wd.today .dot { outline: 3px solid var(--peach); outline-offset: 2px; }
+
+  /* Day view */
+  .dayhead { display: flex; align-items: flex-start; gap: 10px; }
+  .dayhead .em { font-size: 30px; line-height: 1; width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: var(--peach-soft); flex: none; }
+  .dayhead.rest .em { background: var(--lav-soft); }
+  .dayhead.light .em { background: var(--butter-soft); }
+  .dayhead h3 { margin: 0; font-size: 19px; }
+  .dayhead p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+  .stamp { margin-left: auto; font-size: 12px; font-weight: 800; color: var(--mint); border: 2px solid var(--mint); border-radius: 10px; padding: 2px 8px; transform: rotate(-6deg); white-space: nowrap; }
+  .note { font-size: 13.5px; background: var(--butter-soft); border-radius: 12px; padding: 8px 12px; margin: 12px 0 4px; }
+  .items { margin-top: 8px; }
+  .item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 2px; border-top: 1px dashed var(--line); cursor: pointer; user-select: none; }
+  .item:first-child { border-top: 0; }
+  .box { flex: none; width: 28px; height: 28px; border-radius: 9px; border: 2.5px solid var(--line); display: grid; place-items: center; font-weight: 900; color: #fff; transition: all .15s; margin-top: 1px; }
+  .item.on .box { background: var(--mint); border-color: var(--mint); }
+  .item.on b { text-decoration: line-through; text-decoration-color: var(--mint); text-decoration-thickness: 2px; }
+  .item b { display: block; font-size: 15.5px; }
+  .item .dose { font-size: 13.5px; font-weight: 800; color: var(--peach); }
+  .item p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+  .progress { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 12px; }
+  .progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--peach), var(--butter)); border-radius: 99px; transition: width .3s; }
+  .progress.full i { background: var(--mint); }
+
+  .sub { font-size: 13px; font-weight: 800; color: var(--muted); margin: 18px 0 8px; }
+  .feel { display: flex; justify-content: space-between; gap: 6px; }
+  .feel button { flex: 1; font-size: 24px; padding: 8px 0; background: var(--bg); border: 2px solid var(--line); border-radius: 14px; }
+  .feel button.on { border-color: var(--peach); background: var(--peach-soft); }
+  .feel-lbl { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+  textarea { width: 100%; min-height: 76px; background: var(--bg); color: var(--text); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; font: inherit; font-size: 15px; resize: vertical; }
+  textarea:focus { outline: none; border-color: var(--peach); }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .row button { flex: 1; }
+  .mic.rec { background: #e8546c; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .7; } }
+  .entry { display: flex; gap: 8px; align-items: flex-start; background: var(--bg); border-radius: 12px; padding: 8px 10px; margin-top: 6px; font-size: 14px; }
+  .entry time { font-size: 11.5px; color: var(--muted); font-weight: 700; white-space: nowrap; margin-top: 2px; }
+  .entry span { flex: 1; white-space: pre-wrap; word-break: break-word; }
+  .entry button { background: none; color: var(--muted); padding: 0 4px; font-size: 18px; line-height: 1; }
+  .hint { font-size: 12.5px; color: var(--muted); margin: 6px 2px 0; }
+
+  /* Calendar */
+  .calhead { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .calhead b { flex: 1; text-align: center; font-size: 17px; }
+  .calhead button { padding: 6px 14px; background: var(--peach-soft); color: var(--text); }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .cal .dn { text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); padding-bottom: 2px; }
+  .c { position: relative; aspect-ratio: 1; border-radius: 12px; background: var(--bg); border: 0; padding: 4px; color: var(--text); font-size: 13px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+  .c.out { visibility: hidden; }
+  .c .em { font-size: 13px; line-height: 1.1; opacity: .85; }
+  .c.rest { background: var(--lav-soft); }
+  .c.light { background: var(--butter-soft); }
+  .c.today { outline: 3px solid var(--peach); outline-offset: -3px; }
+  .c.missed { opacity: .55; }
+  .c.done { background: var(--mint-soft); }
+  .c.done::after { content: "✕"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; font-weight: 900; color: var(--mint); opacity: .85; }
+  .c.done .em, .c.done .n { opacity: .35; }
+  .c.partial::before { content: ""; position: absolute; bottom: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--peach); }
+  .c.noted::before { content: ""; position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--lav); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-top: 12px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+
+  /* Is it helping */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { background: var(--bg); border-radius: 16px; padding: 10px; text-align: center; }
+  .stat b { display: block; font-size: 22px; }
+  .stat span { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  .spark { width: 100%; height: 90px; margin-top: 12px; display: block; }
+
+  /* Desk break */
+  .slots { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-top: 12px; scrollbar-width: none; }
+  .slot { flex: none; font-size: 12.5px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: var(--bg); color: var(--muted); text-decoration: none; }
+  .slot.cur { background: var(--peach); color: #fff; }
+  .slot.past { opacity: .5; }
+
+  details > summary { cursor: pointer; font-weight: 800; list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::after { content: " ›"; color: var(--muted); }
+  details[open] > summary::after { content: " ⌄"; }
+  .mono { font: 12px ui-monospace, Menlo, monospace; min-height: 100px; }
   .status { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
-  ol { padding-left: 20px; color: var(--muted); font-size: 14px; }
-  ol li { margin-bottom: 6px; }
+
+  /* Sheet */
+  dialog { border: 0; padding: 0; background: transparent; max-width: 560px; width: 100%; margin: auto auto 0; max-height: 92vh; color: var(--text); }
+  dialog::backdrop { background: rgba(40, 20, 30, .35); backdrop-filter: blur(2px); }
+  dialog .sheet { background: var(--card); border-radius: 26px 26px 0 0; padding: 10px 18px calc(env(safe-area-inset-bottom) + 20px); max-height: 92vh; overflow-y: auto; }
+  dialog[open] .sheet { animation: up .25s ease-out; }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+  .grab { width: 40px; height: 5px; border-radius: 9px; background: var(--line); margin: 0 auto 10px; }
+  .sheettop { display: flex; align-items: center; margin-bottom: 10px; }
+  .sheettop b { flex: 1; font-size: 14px; color: var(--muted); }
+  .sheettop button { padding: 6px 12px; background: var(--bg); color: var(--text); }
+
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translateX(-50%) translateY(100px); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-weight: 700; font-size: 14px; transition: transform .3s; z-index: 10; white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .confetti { position: fixed; top: -20px; font-size: 22px; pointer-events: none; animation: fall 1.6s ease-in forwards; z-index: 20; }
+  @keyframes fall { to { transform: translateY(105vh) rotate(540deg); opacity: .6; } }
 </style>
 </head>
 <body>
-  <p class="sub" id="date"></p>
-  <h1 id="today"></h1>
-  <p class="sub" id="session"></p>
+  <header class="hero">
+    <div id="posi"></div>
+    <div class="txt">
+      <h1 id="hello"></h1>
+      <p id="sub"></p>
+      <div class="chips" id="chips"></div>
+    </div>
+  </header>
+  <div class="bubble" id="bubble"></div>
+  <div class="week" id="week"></div>
 
-  <h2 id="nowLabel">Right now</h2>
-  <div class="card now" id="now"></div>
+  <h2>✨ Today <small id="todayDate"></small></h2>
+  <div class="card" id="today"></div>
 
-  <h2>Today's reminders (IST)</h2>
-  <div class="timeline" id="timeline"></div>
-
-  <h2>Two-week plan</h2>
+  <h2>🗓️ Calendar</h2>
   <div class="card">
-    <div class="tabs"><button data-w="0">Week 1</button><button data-w="1">Week 2</button></div>
-    <div id="plan"></div>
-  </div>
-
-  <h2>Notifications</h2>
-  <div class="card" id="setup">
-    <p class="status" id="status"></p>
-    <button id="enable">Enable notifications</button>
-    <button class="ghost" id="test">Send a test notification</button>
-    <div id="subBox" hidden>
-      <p class="status">Copy this and save it as the <b>PUSH_SUBSCRIPTION</b> secret in your GitHub repo (Settings → Secrets and variables → Actions).</p>
-      <textarea id="sub" readonly></textarea>
-      <button class="ghost" id="copy">Copy</button>
+    <div class="calhead"><button id="prev" aria-label="Previous month">‹</button><b id="month"></b><button id="next" aria-label="Next month">›</button></div>
+    <div class="cal" id="cal"></div>
+    <div class="legend">
+      <span style="--c:var(--mint)">✕ done</span><span style="--c:var(--peach)">started</span>
+      <span style="--c:var(--lav-soft)">rest day</span><span style="--c:var(--butter-soft)">fun day</span><span style="--c:var(--lav)">has notes</span>
     </div>
   </div>
 
+  <h2>🌱 Is it helping?</h2>
+  <div class="card" id="helping"></div>
+
+  <h2 id="deskLabel">🪑 Desk break</h2>
+  <div class="card" id="desk"></div>
+
+  <h2>📦 My data</h2>
+  <div class="card">
+    <p class="status" style="margin-top:0">Everything is saved on this phone. Download it or copy a summary to share with Claude.</p>
+    <button class="wide" id="copySummary">📋 Copy summary for Claude</button>
+    <button class="wide ghost" id="download">⬇️ Download backup (JSON)</button>
+    <button class="wide ghost" id="importBtn">⬆️ Restore from backup</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </div>
+
+  <h2>🔔 Reminders</h2>
+  <div class="card">
+    <details>
+      <summary>Notification settings</summary>
+      <p class="status" id="status"></p>
+      <button class="wide" id="enable">Enable notifications</button>
+      <button class="wide ghost" id="test">Send a test notification</button>
+      <div id="subBox" hidden>
+        <p class="status">Copy this and save it as the <b>PUSH_SUBSCRIPTION</b> secret in your GitHub repo (Settings → Secrets and variables → Actions).</p>
+        <textarea class="mono" id="sub-json" readonly></textarea>
+        <button class="wide ghost" id="copy">Copy</button>
+      </div>
+    </details>
+  </div>
+
+  <dialog id="sheet"><div class="sheet">
+    <div class="grab"></div>
+    <div class="sheettop"><b id="sheetDate"></b><button id="close">Done</button></div>
+    <div id="sheetBody"></div>
+  </div></dialog>
+
+  <div class="toast" id="toast"></div>
+
 <script type="module">
-import { EX, PLAN, DAY_NAMES, istNow, dayInfo, reminderFor, scheduleFor } from './plan.js';
+import { EX, DAY_NAMES, WEEKS, WEEK_NAMES, START_DATE, istNow, dayInfo, reminderFor, scheduleFor } from './plan.js';
 import { VAPID_PUBLIC_KEY } from './config.js';
+import { mascot } from './mascot.js';
 
 const $ = (id) => document.getElementById(id);
-const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hh = (h) => `${((h + 11) % 12) + 1} ${h < 12 ? 'AM' : 'PM'}`;
+const addDays = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 86400e3).toISOString().slice(0, 10);
+const niceDate = (iso, opts = { weekday: 'long', day: 'numeric', month: 'long' }) =>
+  new Date(iso + 'T12:00:00Z').toLocaleDateString('en-IN', { ...opts, timeZone: 'UTC' });
 
+// ---------- Storage ----------
+// log[iso] = { done, checks: {index: true}, feel: 1-5, notes: [{ at, text }] }
+const KEY = 'posture-log-v1';
+let log = {};
+try { log = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+const rec = (iso) => log[iso] || { checks: {}, notes: [] };
+function save(iso, r) {
+  const empty = !r.done && !r.feel && !Object.keys(r.checks || {}).length && !(r.notes || []).length;
+  if (empty) delete log[iso]; else log[iso] = r;
+  localStorage.setItem(KEY, JSON.stringify(log));
+}
+navigator.storage?.persist?.();
+
+// ---------- Dates ----------
 const params = new URLSearchParams(location.search);
 const ist = istNow();
+const TODAY = ist.toISOString().slice(0, 10);
 const curHour = ist.getUTCHours();
-// Opened from a notification: show that day/slot.
-const info = params.get('d') ? dayInfo(new Date(params.get('d') + 'T12:00:00Z')) : dayInfo(ist);
-const isToday = info.iso === ist.toISOString().slice(0, 10);
-const slots = scheduleFor(info);
 
-$('date').textContent = new Date(info.iso + 'T12:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'UTC' }) + ` · Week ${info.week + 1}`;
-$('today').textContent = DAY_NAMES[info.day];
-$('session').textContent = `${info.session.title} · ${info.session.mins} min`;
-
-function exList(items) {
-  return items.map((x) => `<div class="ex"><b>${esc(EX[x.ex].name)}</b><span class="dose">${esc(x.dose)}</span><p>${esc(EX[x.ex].how)}</p></div>`).join('');
+function status(iso) {
+  const info = dayInfo(iso), r = rec(iso);
+  const n = info.session.items.length;
+  const checked = Object.values(r.checks || {}).filter(Boolean).length;
+  return { info, r, n, checked, done: !!r.done, partial: !r.done && checked > 0 };
 }
 
-// Which reminder to show in "Right now"
-let focus = params.get('h') ? reminderFor(info, Number(params.get('h'))) : null;
-if (!focus && isToday) focus = [...slots].reverse().find((r) => r.hour <= curHour) || slots[0];
-if (!focus) focus = slots[0];
-if (focus && params.get('h')) $('nowLabel').textContent = `${hh(focus.hour)} reminder`;
-else if (isToday && curHour < slots[0]?.hour) $('nowLabel').textContent = 'First up';
-
-$('now').innerHTML = focus
-  ? `<div class="label">${hh(focus.hour)}</div><h3>${esc(focus.title)}</h3>${exList(focus.items)}${focus.extra ? `<p class="note">${esc(focus.extra)}</p>` : ''}`
-  : '<p class="sub">Nothing scheduled.</p>';
-
-$('timeline').innerHTML = slots.map((r) => {
-  const cls = r === focus ? 'cur' : (isToday && r.hour < curHour ? 'past' : '');
-  return `<a href="?d=${info.iso}&h=${r.hour}" style="color:inherit;text-decoration:none"><div class="card slot ${cls}"><time>${hh(r.hour)}</time><div><div class="t">${esc(r.title)}</div><div class="b">${esc(r.body).replace(/\n/g, '<br>')}</div></div></div></a>`;
-}).join('');
-
-function showWeek(w) {
-  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', Number(b.dataset.w) === w));
-  $('plan').innerHTML = PLAN[w].map((s, d) => `
-    <details ${w === info.week && d === info.day ? 'open' : ''}>
-      <summary>${DAY_NAMES[d]} — ${esc(s.title)} <span style="color:var(--muted);font-weight:400">· ${s.mins} min</span></summary>
-      ${s.note ? `<p class="note" style="margin-top:0">${esc(s.note)}</p>` : ''}
-      ${exList(s.items)}
-    </details>`).join('');
+function streak() {
+  let d = TODAY, s = 0;
+  if (!status(d).done) d = addDays(d, -1);
+  for (let k = 0; k < 400; k++, d = addDays(d, -1)) {
+    const st = status(d);
+    if (st.done) s++;
+    else if (st.info.session.type === 'rest') continue; // rest days never break a streak
+    else break;
+    if (d <= addDays(START_DATE, -60)) break;
+  }
+  return s;
 }
-document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => showWeek(Number(b.dataset.w))));
-showWeek(info.week);
 
-// --- Notifications ---
+const CHEERS = [
+  'Tiny reps, big changes. Let\'s do today\'s bit! 🌷',
+  'Your future back says thank you already 💛',
+  'Shoulders down, chin tucked, you\'ve got this! ✨',
+  'Slow and steady wins the posture race 🐢',
+  'Every bridge you do is a gift to your lower back 🍑',
+  'Just start with the rope. The rest follows 🎵',
+  'Consistency beats intensity. Show up, that\'s it 🌱',
+];
+const REST_CHEERS = ['Rest day! Muscles grow while you chill 🌙', 'Recovery is training too. Be gentle today 🫶', 'Take it easy. A little walk is plenty 🍃'];
+const DONE_CHEERS = ['You did it! I\'m so proud of you 🎉', 'Done and dusted! Your spine is doing a happy dance 💃', 'Another ✕ on the calendar. Look at you go! 🌟'];
+const pick = (arr, iso) => arr[[...iso].reduce((a, c) => a + c.charCodeAt(0), 0) % arr.length];
+
+// ---------- Header ----------
+function renderHeader() {
+  const st = status(TODAY);
+  const type = st.info.session.type;
+  const mood = st.done ? 'happy' : type === 'rest' ? 'sleepy' : 'normal';
+  $('posi').innerHTML = mascot(mood, { size: 96 });
+  const greet = curHour < 12 ? 'Good morning' : curHour < 17 ? 'Good afternoon' : 'Good evening';
+  $('hello').textContent = `${greet} ${curHour < 17 ? '☀️' : '🌙'}`;
+  $('sub').textContent = st.info.beforeStart
+    ? `New plan starts ${niceDate(START_DATE, { weekday: 'short', day: 'numeric', month: 'short' })}`
+    : `Week ${st.info.week + 1}${st.info.week === WEEKS - 1 ? '+' : ''} · ${WEEK_NAMES[st.info.week]}`;
+  const s = streak();
+  const weekDone = weekDays().filter((d) => status(d).done).length;
+  $('chips').innerHTML = `<span class="chip">🔥 ${s}-day streak</span><span class="chip mint">✅ ${weekDone} this week</span>`;
+  $('bubble').textContent = st.done ? pick(DONE_CHEERS, TODAY) : type === 'rest' ? pick(REST_CHEERS, TODAY) : pick(CHEERS, TODAY);
+
+  const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  $('week').innerHTML = weekDays().map((d, k) => {
+    const x = status(d);
+    const cls = [x.done && 'done', x.info.session.type === 'rest' && 'rest', d === TODAY && 'today'].filter(Boolean).join(' ');
+    return `<div class="wd ${cls}" data-open="${d}">${LETTERS[k]}<div class="dot">${x.done ? '✕' : x.info.session.emoji}</div></div>`;
+  }).join('');
+}
+function weekDays() {
+  const mon = addDays(TODAY, -dayInfo(TODAY).day);
+  return Array.from({ length: 7 }, (_, k) => addDays(mon, k));
+}
+
+// ---------- Day view (used for Today and the sheet) ----------
+const FACES = ['😣', '😕', '😐', '🙂', '😄'];
+function dayView(iso) {
+  const { info, r, n, checked, done } = status(iso);
+  const s = info.session;
+  const future = iso > TODAY;
+  const pct = Math.round((checked / n) * 100);
+  return `
+    <div class="dayhead ${s.type}">
+      <div class="em">${s.emoji}</div>
+      <div><h3>${esc(s.title)}</h3><p>${DAY_NAMES[info.day]} · ~${s.mins} min · Week ${info.week + 1}</p></div>
+      ${done ? '<span class="stamp">DONE ✕</span>' : ''}
+    </div>
+    ${s.note ? `<div class="note">💡 ${esc(s.note)}</div>` : ''}
+    <div class="progress ${done || pct === 100 ? 'full' : ''}"><i style="width:${done ? 100 : pct}%"></i></div>
+    <div class="items">
+      ${s.items.map((x, k) => `
+        <div class="item ${r.checks?.[k] ? 'on' : ''}" data-act="check" data-iso="${iso}" data-k="${k}">
+          <div class="box">${r.checks?.[k] ? '✓' : ''}</div>
+          <div><b>${esc(EX[x.ex].name)}</b><span class="dose">${esc(x.dose)}</span><p>${esc(EX[x.ex].how)}</p></div>
+        </div>`).join('')}
+    </div>
+    <button class="wide ${done ? 'ghost' : ''}" data-act="done" data-iso="${iso}" ${future ? 'disabled' : ''}>
+      ${done ? '↩︎ Undo complete' : s.type === 'rest' ? '🌙 Mark rest day done' : '✕ Mark day complete'}
+    </button>
+
+    <div class="sub">How does your back feel?</div>
+    <div class="feel">${FACES.map((f, k) => `<button class="${r.feel === k + 1 ? 'on' : ''}" data-act="feel" data-iso="${iso}" data-v="${k + 1}" aria-label="${k + 1} of 5">${f}</button>`).join('')}</div>
+    <div class="feel-lbl"><span>Sore / stiff</span><span>Feeling great</span></div>
+
+    <div class="sub">What else did you do? 📝</div>
+    <textarea id="note-${iso}" placeholder="e.g. 10 min walk, extra squats, back felt tight after sitting…"></textarea>
+    <div class="row">
+      ${SR ? `<button class="ghost mic" data-act="mic" data-iso="${iso}">🎙️ Speak</button>` : ''}
+      <button data-act="note" data-iso="${iso}">Save entry</button>
+    </div>
+    ${SR ? '' : '<p class="hint">Tip: tap the 🎙️ on your iPhone keyboard to dictate instead of typing.</p>'}
+    <div>${(r.notes || []).map((e, k) => `
+      <div class="entry"><time>${new Date(e.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</time><span>${esc(e.text)}</span>
+      <button data-act="delnote" data-iso="${iso}" data-k="${k}" aria-label="Delete entry">×</button></div>`).join('')}</div>`;
+}
+
+function renderToday() {
+  $('todayDate').textContent = niceDate(TODAY, { weekday: 'short', day: 'numeric', month: 'short' });
+  $('today').innerHTML = dayView(TODAY);
+}
+
+// ---------- Calendar ----------
+let calMonth = TODAY.slice(0, 7);
+function renderCal() {
+  const [y, m] = calMonth.split('-').map(Number);
+  $('month').textContent = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const first = `${calMonth}-01`;
+  const lead = dayInfo(first).day;
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  let html = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => `<div class="dn">${d}</div>`).join('');
+  html += '<div class="c out"></div>'.repeat(lead);
+  for (let d = 1; d <= days; d++) {
+    const iso = `${calMonth}-${String(d).padStart(2, '0')}`;
+    const x = status(iso);
+    const t = x.info.session.type;
+    const cls = ['c', t === 'rest' && 'rest', t === 'light' && 'light', x.done && 'done', x.partial && 'partial',
+      iso === TODAY && 'today', iso < TODAY && !x.info.beforeStart && !x.done && t !== 'rest' && !x.partial && 'missed',
+      x.r.notes?.length && 'noted'].filter(Boolean).join(' ');
+    html += `<button class="${cls}" data-open="${iso}" aria-label="${niceDate(iso)}"><span class="n">${d}</span><span class="em">${x.info.session.emoji}</span></button>`;
+  }
+  $('cal').innerHTML = html;
+}
+$('prev').onclick = () => { calMonth = shiftMonth(calMonth, -1); renderCal(); };
+$('next').onclick = () => { calMonth = shiftMonth(calMonth, 1); renderCal(); };
+function shiftMonth(ym, n) {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+// ---------- Is it helping? ----------
+function renderHelping() {
+  const days = Array.from({ length: 14 }, (_, k) => addDays(TODAY, k - 13));
+  const feels = days.map((d) => rec(d).feel || null);
+  const trainDays = days.filter((d) => dayInfo(d).session.type !== 'rest' && d <= TODAY);
+  const doneCount = days.filter((d) => status(d).done).length;
+  const rate = trainDays.length ? Math.round((trainDays.filter((d) => status(d).done).length / trainDays.length) * 100) : 0;
+  const avg = (a) => { const v = a.filter(Boolean); return v.length ? v.reduce((p, c) => p + c, 0) / v.length : null; };
+  const a1 = avg(feels.slice(0, 7)), a2 = avg(feels.slice(7));
+  const trend = a1 && a2 ? (a2 - a1 > 0.2 ? '📈 better' : a1 - a2 > 0.2 ? '📉 rougher' : '➡️ steady') : '—';
+
+  const W = 320, H = 90, px = (k) => 12 + (k * (W - 24)) / 13, py = (v) => H - 14 - ((v - 1) * (H - 28)) / 4;
+  const pts = feels.map((v, k) => (v ? [px(k), py(v)] : null)).filter(Boolean);
+  const line = pts.map((p, k) => `${k ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+  const svg = `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Back feel over the last 14 days">
+    ${[1, 3, 5].map((v) => `<line x1="12" x2="${W - 12}" y1="${py(v)}" y2="${py(v)}" stroke="var(--line)" stroke-dasharray="3 4"/>`).join('')}
+    ${days.map((d, k) => status(d).done ? `<rect x="${px(k) - 5}" y="${H - 8}" width="10" height="5" rx="2.5" fill="var(--mint)"/>` : '').join('')}
+    ${line ? `<path d="${line}" fill="none" stroke="var(--peach)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : ''}
+    ${pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--card)" stroke="var(--peach)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`).join('')}
+  </svg>`;
+  $('helping').innerHTML = `
+    <div class="stats">
+      <div class="stat"><b>${doneCount}</b><span>sessions (14 d)</span></div>
+      <div class="stat"><b>${rate}%</b><span>plan done</span></div>
+      <div class="stat"><b style="font-size:16px;line-height:1.7">${trend}</b><span>back feel</span></div>
+    </div>
+    ${svg}
+    <p class="hint">${pts.length < 3
+      ? 'Tap a face each day to rate how your back feels. After a week or two, this line shows whether bridges and dead bugs are helping.'
+      : 'Peach line = back feel (higher is better). Green marks = days you completed.'}</p>`;
+}
+
+// ---------- Desk break (what the notifications point at) ----------
+function renderDesk() {
+  const info = params.get('d') ? dayInfo(params.get('d')) : dayInfo(TODAY);
+  const isToday = info.iso === TODAY;
+  const slots = scheduleFor(info);
+  let focus = params.get('h') ? reminderFor(info, Number(params.get('h'))) : null;
+  if (!focus && isToday) focus = [...slots].reverse().find((r) => r.hour <= curHour) || slots[0];
+  focus ||= slots[0];
+  if (params.get('h')) $('deskLabel').textContent = `🪑 ${hh(focus.hour)} desk break`;
+  $('desk').innerHTML = `
+    <div class="dayhead"><div class="em">🪑</div><div><h3>${esc(focus.title)}</h3><p>${hh(focus.hour)} · takes 1 minute</p></div></div>
+    <div class="items">${focus.items.map((x) => `<div class="item" style="cursor:default"><div class="box" style="border-style:dashed"></div>
+      <div><b>${esc(EX[x.ex].name)}</b><span class="dose">${esc(x.dose)}</span><p>${esc(EX[x.ex].how)}</p></div></div>`).join('')}</div>
+    <div class="slots">${slots.map((r) => `<a class="slot ${r === focus ? 'cur' : isToday && r.hour < curHour ? 'past' : ''}" href="?d=${info.iso}&h=${r.hour}">${hh(r.hour)}</a>`).join('')}</div>`;
+  return focus;
+}
+
+// ---------- Sheet ----------
+let sheetIso = null;
+function openSheet(iso) {
+  sheetIso = iso;
+  $('sheetDate').textContent = niceDate(iso);
+  $('sheetBody').innerHTML = dayView(iso);
+  $('sheet').showModal();
+}
+$('close').onclick = () => $('sheet').close();
+$('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) $('sheet').close(); });
+$('sheet').addEventListener('close', () => { stopMic(); sheetIso = null; });
+
+function rerender(iso) {
+  renderHeader(); renderToday(); renderCal(); renderHelping();
+  if (sheetIso) $('sheetBody').innerHTML = dayView(sheetIso);
+}
+
+// ---------- Actions ----------
+document.addEventListener('click', (e) => {
+  const open = e.target.closest('[data-open]');
+  if (open) return openSheet(open.dataset.open);
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const iso = el.dataset.iso, r = structuredClone(rec(iso));
+  r.checks ||= {}; r.notes ||= [];
+  const { info, n } = status(iso);
+  // Keep any half-typed note across re-renders.
+  const draft = document.getElementById(`note-${iso}`)?.value;
+
+  switch (el.dataset.act) {
+    case 'check': {
+      if (iso > TODAY) return toast('That day hasn\'t happened yet 🙂');
+      const k = el.dataset.k;
+      if (r.checks[k]) delete r.checks[k]; else r.checks[k] = true;
+      const all = Object.keys(r.checks).length === n;
+      if (all && !r.done) { r.done = true; celebrate(info.session.type); }
+      if (!all && r.done && Object.keys(r.checks).length < n) r.done = r.doneManual ? true : false;
+      break;
+    }
+    case 'done':
+      r.done = !r.done;
+      r.doneManual = r.done;
+      if (r.done) celebrate(info.session.type);
+      break;
+    case 'feel': {
+      const v = Number(el.dataset.v);
+      r.feel = r.feel === v ? undefined : v;
+      if (r.feel) toast('Saved 💾');
+      break;
+    }
+    case 'note': {
+      const text = draft?.trim();
+      if (!text) return toast('Write or speak something first ✍️');
+      r.notes.push({ at: new Date().toISOString(), text });
+      stopMic();
+      save(iso, r); rerender(iso); toast('Entry saved 📝');
+      return;
+    }
+    case 'delnote':
+      if (!confirm('Delete this entry?')) return;
+      r.notes.splice(Number(el.dataset.k), 1);
+      break;
+    case 'mic':
+      return toggleMic(el, iso);
+  }
+  save(iso, r); rerender(iso);
+  const ta = document.getElementById(`note-${iso}`);
+  if (ta && draft) ta.value = draft;
+});
+
+function celebrate(type) {
+  toast(type === 'rest' ? 'Rest day logged 🌙' : 'Day complete! ✕ 🎉');
+  if (type === 'rest' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const bits = ['🎉', '✨', '💛', '🌸', '⭐', '🍑'];
+  for (let k = 0; k < 24; k++) {
+    const s = document.createElement('div');
+    s.className = 'confetti';
+    s.textContent = bits[k % bits.length];
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.animationDelay = Math.random() * 0.5 + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 2400);
+  }
+}
+
+let toastT;
+function toast(t) {
+  $('toast').textContent = t;
+  $('toast').classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => $('toast').classList.remove('show'), 1800);
+}
+
+// ---------- Voice notes (speech-to-text) ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null;
+function toggleMic(btn, iso) {
+  if (recog) return stopMic();
+  const ta = document.getElementById(`note-${iso}`);
+  const base = ta.value ? ta.value.trimEnd() + ' ' : '';
+  recog = new SR();
+  recog.lang = 'en-IN';
+  recog.continuous = true;
+  recog.interimResults = true;
+  recog.onresult = (ev) => {
+    let text = '';
+    for (const res of ev.results) text += res[0].transcript;
+    ta.value = base + text;
+  };
+  recog.onerror = (ev) => { toast(ev.error === 'not-allowed' ? 'Microphone permission denied' : 'Voice stopped: ' + ev.error); stopMic(); };
+  recog.onend = () => stopMic();
+  try { recog.start(); } catch { stopMic(); return; }
+  btn.classList.add('rec');
+  btn.textContent = '⏹ Stop';
+}
+function stopMic() {
+  if (!recog) return;
+  const r = recog; recog = null;
+  try { r.stop(); } catch {}
+  document.querySelectorAll('.mic').forEach((b) => { b.classList.remove('rec'); b.textContent = '🎙️ Speak'; });
+}
+
+// ---------- Export / import ----------
+function summary() {
+  const days = Object.keys(log).sort();
+  const lines = [
+    `# My posture log`,
+    `Exported ${niceDate(TODAY)}. Plan: "Gentle Restart" (started ${START_DATE}), ${WEEKS}-week progression, rest days Wed & Sun.`,
+    `Back feel scale: 1 = sore/stiff … 5 = feeling great.`,
+    '',
+  ];
+  for (const iso of days) {
+    const { info, r, n, checked } = status(iso);
+    const s = info.session;
+    lines.push(`## ${iso} (${DAY_NAMES[info.day].slice(0, 3)}) · ${s.title} · Week ${info.week + 1}`);
+    lines.push(`- Status: ${r.done ? 'completed ✅' : checked ? `partly done (${checked}/${n})` : 'not done'}`);
+    if (r.feel) lines.push(`- Back feel: ${r.feel}/5`);
+    const did = s.items.filter((_, k) => r.checks?.[k]).map((x) => `${EX[x.ex].name} ${x.dose}`);
+    if (did.length) lines.push(`- Did: ${did.join('; ')}`);
+    for (const e of r.notes || []) lines.push(`- Note: ${e.text}`);
+    lines.push('');
+  }
+  if (!days.length) lines.push('(No entries yet.)');
+  return lines.join('\n');
+}
+
+$('copySummary').onclick = async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); toast('Copied! Paste it to Claude 📋'); }
+  catch { if (navigator.share) navigator.share({ text }); }
+};
+
+$('download').onclick = async () => {
+  const data = JSON.stringify({ app: 'posture-health', version: 1, exportedAt: new Date().toISOString(), startDate: START_DATE, log }, null, 2);
+  const name = `posture-log-${TODAY}.json`;
+  const file = new File([data], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    const incoming = data.log || data;
+    if (typeof incoming !== 'object') throw new Error('bad file');
+    const n = Object.keys(incoming).length;
+    if (!confirm(`Restore ${n} day(s) from this backup? Days in the backup replace the same days on this phone.`)) return;
+    Object.assign(log, incoming);
+    localStorage.setItem(KEY, JSON.stringify(log));
+    rerender(); toast('Backup restored ✅');
+  } catch { toast('That file doesn\'t look like a backup'); }
+  e.target.value = '';
+};
+
+// ---------- First render ----------
+renderHeader(); renderToday(); renderCal(); renderHelping();
+const focus = renderDesk();
+if (params.get('h')) $('deskLabel').scrollIntoView({ block: 'start' });
+if (params.get('open')) openSheet(params.get('open'));
+
+// ---------- Notifications ----------
 const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 let reg;
-
-function setStatus(t) { $('status').innerHTML = t; }
-
+const setStatus = (t) => { $('status').innerHTML = t; };
 function b64ToBytes(s) {
   const b = atob((s + '='.repeat((4 - (s.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
   return Uint8Array.from(b, (c) => c.charCodeAt(0));
 }
-
-async function showSub(sub) {
-  $('sub').value = JSON.stringify(sub);
-  $('subBox').hidden = false;
-}
+function showSub(sub) { $('sub-json').value = JSON.stringify(sub); $('subBox').hidden = false; }
 
 async function init() {
   if ('serviceWorker' in navigator) reg = await navigator.serviceWorker.register('./sw.js');
@@ -177,31 +671,24 @@ async function init() {
     setStatus('Turn on notifications to get reminders every 2 hours, 9 AM–9 PM IST.');
   }
 }
-
 $('enable').addEventListener('click', async () => {
   try {
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') { setStatus('Permission was not granted. Enable it in iPhone Settings → Notifications → Posture.'); return; }
+    if (perm !== 'granted') { setStatus('Permission was not granted. Enable it in iPhone Settings → Notifications → Posi.'); return; }
     const sub = (await reg.pushManager.getSubscription()) ||
       (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) }));
     setStatus('✅ Subscribed. One last step: save the text below as a GitHub secret.');
     showSub(sub);
-  } catch (e) {
-    setStatus('Could not subscribe: ' + esc(e.message));
-  }
+  } catch (e) { setStatus('Could not subscribe: ' + esc(e.message)); }
 });
-
 $('test').addEventListener('click', async () => {
   if (Notification.permission !== 'granted') await Notification.requestPermission();
-  const r = focus || slots[0];
-  await reg.showNotification(r.title, { body: r.body, icon: './icon-180.png', tag: 'test', data: { url: `./?d=${info.iso}&h=${r.hour}` } });
+  await reg.showNotification(focus.title, { body: focus.body, icon: './icon-180.png', tag: 'test', data: { url: `./?d=${TODAY}&h=${focus.hour}` } });
 });
-
 $('copy').addEventListener('click', async () => {
-  await navigator.clipboard.writeText($('sub').value);
+  await navigator.clipboard.writeText($('sub-json').value);
   $('copy').textContent = 'Copied ✓';
 });
-
 init();
 </script>
 </body>

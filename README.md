@@ -1,8 +1,8 @@
-# Posture Health
+# Posi · Posture Buddy
 
 An iPhone home-screen web app (PWA) hosted on GitHub Pages. Every 2 hours between **9 AM and 9 PM IST** it sends a posture reminder with the exercise names in the notification. Tap the notification to see how to do each one.
 
-It follows a 2-week plan for desk workers: micro-breaks during work, evening yoga, postural strength sessions, and weekend runs.
+It follows a 4-week Gentle Restart plan (core, glutes, upper back, jump rope, rest days), with a calendar to tick off days, rate how your back feels and keep notes.
 
 ## How it works
 
@@ -26,24 +26,38 @@ Every day, notifications cover only the desk micro-breaks. Yoga, strength and ru
 
 | Time | Reminder |
 |---|---|
-| 9 AM | Morning set-up: Chin Tucks · Shoulder Drops |
+| 9 AM | Morning set-up: Chin Tucks · Shoulder Drops, plus what today's session is |
 | 11 AM, 3 PM, 5 PM, 7 PM | Posture reset: Chin Tucks · Shoulder Drops · 60-s Decompression |
 | 1 PM | Lunch: Chest Opener · Chin Tucks · Shoulder Drops |
 | 9 PM | Wind-down: Shoulder Drops · 60-s Decompression |
 
-## Two-week plan
+## Gentle Restart plan (4 weeks)
 
-| Day | Week 1 | Week 2 |
-|---|---|---|
-| Mon | Workday Reset Yoga: Cat-Cow, Thread the Needle, Sphinx | Thread the Needle, Cobra, Child's Pose |
-| Tue | Postural Strength ×3: Band Pull-Aparts 15, Glute Bridges 12, Plank 45 s | Pull-Aparts 20, Single-Leg Bridges 8/side, Plank 60 s |
-| Wed | Mobility Yoga: Low Lunge, Puppy, Seated Twist | Low Lunge, Puppy, Standing Side-Bend |
-| Thu | Core & Glutes ×3: Bird-Dog 10/side, Bridges 15, Pull-Aparts 20 | Bird-Dog with 3 s hold, Bridges 15, Pull-Aparts 20 |
-| Fri | Weekend Prep Yoga: Child's Pose, Legs-Up-The-Wall, Bound Angle | Legs-Up-The-Wall, Sphinx, Seated Twist |
-| Sat | Run 1, then 2×15 Bridges and 2×15 Pull-Aparts | Same |
-| Sun | Run 2, then Low Lunge 5 min/side | Run 2, Low Lunge, Chest Stretch |
+Built around what's already working: glute bridges, dead bugs, a little upper-back work, 1–1.5 min of jump rope, and squats. Each week adds a bit more, and after Week 4 the plan stays at Week 4 levels.
 
-Week 1 starts on `START_DATE` in `plan.js` (Monday 26 Oct 2026), and the weeks alternate after that.
+| Day | Session |
+|---|---|
+| Mon, Thu | 💪 Upper Back & Core: Rope, Squats, Glute Bridges, Dead Bugs, Prone Y-T-W, Wall Angels |
+| Tue, Fri | 🍑 Glutes & Core: Rope, Squats, Glute Bridges, Dead Bugs, Bird-Dog, Band Pull-Aparts |
+| Wed, Sun | 🌙 Rest: optional walk, Cat-Cow, Child's Pose |
+| Sat | 🌈 Fun Move & Stretch: Rope intervals, Squats, Low Lunge, Thread the Needle, Sphinx |
+
+| | Week 1 | Week 2 | Week 3 | Week 4+ |
+|---|---|---|---|---|
+| Jump rope | 3 × 30 s | 4 × 30 s | 4 × 45 s | 5 × 45 s |
+| Squats | 2 × 10 | 2 × 12 | 3 × 12 | 3 × 15 |
+| Glute bridges | 2 × 12 | 3 × 12 | 3 × 12, 3 s squeeze | 3 × 15, 3 s squeeze |
+| Dead bugs | 2 × 6/side | 2 × 8/side | 3 × 8/side | 3 × 10/side |
+
+Week 1 starts on `START_DATE` in `plan.js` (Monday 30 Nov 2026). Rope is done in short rounds with rest in between, and the rest days give the shins and lower back time to adapt.
+
+## The app
+
+- **Today**: tick off each exercise. When everything is ticked, or you tap **Mark day complete**, the day gets a ✕ on the calendar.
+- **Calendar**: tap any day to see its plan, tick items, rate how your back feels (1–5) and add notes. Use **🎙️ Speak** where the browser supports speech-to-text; otherwise use the iPhone keyboard's dictation mic.
+- **Is it helping?**: back-feel ratings over the last 14 days next to the days you completed.
+- **My data**: everything is stored on the phone (`localStorage`). **Copy summary for Claude** gives you a Markdown log to paste into a chat. **Download backup** saves JSON, and **Restore** loads it back.
+- The mascot, Posi, lives in `mascot.js`. The icons are rendered from it.
 
 ## Setup
 
@@ -70,10 +84,10 @@ Week 1 starts on `START_DATE` in `plan.js` (Monday 26 Oct 2026), and the weeks a
 
 ## Customising
 
-- **Exercises / plan**: edit `EX` and `PLAN` in `plan.js`.
+- **Exercises / plan**: edit `EX` and `sessionFor()` in `plan.js`.
 - **Reminder content per hour**: edit `reminderFor()` in `plan.js`.
 - **Reminder times**: change `SLOTS` in `plan.js` **and** the cron line in `.github/workflows/reminders.yml`. Cron times are in UTC, and IST is UTC + 5:30.
-- **Restart the 2-week cycle**: set `START_DATE` to a Monday.
+- **Restart the block**: set `START_DATE` to a Monday.
 
 Preview a reminder locally without sending it (dry run, since no subscription is set):
 
