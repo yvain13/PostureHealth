@@ -1,4 +1,4 @@
-# Posi · Posture Buddy
+# Sage · Posture Buddy
 
 An iPhone home-screen web app (PWA) hosted on GitHub Pages. Every 2 hours between **9 AM and 9 PM IST** it sends a posture reminder with the exercise names in the notification. Tap the notification to see how to do each one.
 
@@ -63,7 +63,7 @@ Week 1 starts on `START_DATE` in `plan.js` (Monday 30 Nov 2026). Rope is done in
 - **Calendar**: tap any day to see its plan, tick items, rate how your back feels (1–5) and add notes. Use **🎙️ Speak** where the browser supports speech-to-text; otherwise use the iPhone keyboard's dictation mic.
 - **Is it helping?**: back-feel ratings over the last 14 days next to the days you completed.
 - **My data**: everything is stored on the phone (`localStorage`). **Copy summary for Claude** gives you a Markdown log to paste into a chat. **Download backup** saves JSON, and **Restore** loads it back.
-- The mascot, Posi, lives in `mascot.js`. The icons are rendered from it.
+- The mascot, Sage, lives in `mascot.js`. The icons are rendered from it.
 
 ## Setup
 

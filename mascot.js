@@ -1,4 +1,4 @@
-// "Posi", the app's mascot: a round peach bean with a sprout, stretching tall.
+// "Sage", the app's mascot: a round peach bean with a sprout, stretching tall.
 // mood: 'happy' (done for the day), 'sleepy' (rest day), 'calm' (breathing / meditating) or 'normal'.
 export function mascot(mood = 'normal', { size = 120, bg = false } = {}) {
   const eyes = {
@@ -24,7 +24,7 @@ export function mascot(mood = 'normal', { size = 120, bg = false } = {}) {
        <circle cx="43" cy="160" r="8" fill="#FFB38A" stroke="none"/><circle cx="157" cy="160" r="8" fill="#FFB38A" stroke="none"/>`
     : `<path class="arm armL" d="M46 116 q-18 -18 -16 -46" /><path class="arm armR" d="M154 116 q18 -18 16 -46" />
        <circle cx="30" cy="68" r="8" fill="#FFB38A" stroke="none" class="armL"/><circle cx="170" cy="68" r="8" fill="#FFB38A" stroke="none" class="armR"/>`;
-  return `<svg class="posi posi-${mood}" width="${size}" height="${size}" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Posi the posture buddy">
+  return `<svg class="sage sage-${mood}" width="${size}" height="${size}" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sage the posture buddy">
   ${bg ? '<rect width="200" height="200" rx="44" fill="#FFF1E6"/><circle cx="100" cy="100" r="88" fill="#FFE2D1"/>' : ''}
   <ellipse cx="100" cy="182" rx="50" ry="7" fill="#000" opacity=".08"/>
   <g class="bob">

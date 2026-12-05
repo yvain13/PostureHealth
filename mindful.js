@@ -115,8 +115,8 @@ function say(text) {
 const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 const ease = (p) => (1 - Math.cos(Math.PI * p)) / 2;
 const mins = (sec) => Math.round((sec || 0) / 60);
-const calmPosi = (size = 100) => mascot('calm', { size });
-const happyPosi = (size = 100) => mascot('happy', { size });
+const calmSage = (size = 100) => mascot('calm', { size });
+const happySage = (size = 100) => mascot('happy', { size });
 
 // ---------- Tracker card ----------
 let ctx = null; // { root, today, addDays, toast, onChange }
@@ -166,7 +166,7 @@ export function renderMind() {
       ${['breath', 'med'].map((k) => {
         const S = SESSIONS[k], done = (t[k] || 0) >= S.secs;
         return `<button class="mtile ${k}" data-mind="${k}">
-          <span class="mt-art" aria-hidden="true">${k === 'breath' ? '<i></i><i></i><i></i>' : '<i></i><i></i>'}${calmPosi(84)}</span>
+          <span class="mt-art" aria-hidden="true">${k === 'breath' ? '<i></i><i></i><i></i>' : '<i></i><i></i>'}${calmSage(84)}</span>
           ${done ? '<span class="mt-done">✓ Done today</span>' : ''}
           <b>${S.title}</b><span>${S.mins} min · ${S.tag}</span><span class="mt-play">▶</span>
         </button>`;
@@ -216,7 +216,7 @@ function openPlayer(kind) {
   P.className = `mplayer ${kind}`;
   P.innerHTML = `${topBar()}
     <div class="mp-intro">
-      <div class="orb-wrap small"><div class="halo"></div><div class="orb">${calmPosi(110)}</div></div>
+      <div class="orb-wrap small"><div class="halo"></div><div class="orb">${calmSage(110)}</div></div>
       <h2>${S.title}</h2>
       <p class="mp-blurb">${S.blurb}</p>
       <ul>${S.how.map((h) => `<li>${h}</li>`).join('')}</ul>
@@ -234,7 +234,7 @@ function startRun() {
   keepAwake('mindful');
   P.innerHTML = `${topBar()}
     <div class="mp-stage">
-      <div class="orb-wrap"><div class="halo h1"></div><div class="halo h2"></div><div class="orb" id="mpOrb">${calmPosi(200)}</div></div>
+      <div class="orb-wrap"><div class="halo h1"></div><div class="halo h2"></div><div class="orb" id="mpOrb">${calmSage(200)}</div></div>
       <div class="mp-cue" id="mpCue"></div>
       <div class="mp-sub" id="mpSub"></div>
       <p class="mp-prompt" id="mpPrompt"></p>
@@ -332,9 +332,9 @@ function finish(secs) {
   say(kind === 'breath' ? 'Well done. Notice how you feel now.' : 'Well done. Take this calm with you into the rest of your day.');
   P.innerHTML = `${topBar()}
     <div class="mp-intro mp-done">
-      <div class="orb-wrap small"><div class="halo"></div><div class="orb">${happyPosi(120)}</div></div>
+      <div class="orb-wrap small"><div class="halo"></div><div class="orb">${happySage(120)}</div></div>
       <h2>Nice work 🌿</h2>
-      <p class="mp-blurb">Posi is so proud of you 💛</p>
+      <p class="mp-blurb">Sage is so proud of you 💛</p>
       <p class="mp-blurb">${Math.round(secs / 60)} mindful minute${Math.round(secs / 60) === 1 ? '' : 's'} of ${S.title.toLowerCase() === 'breathe' ? 'breathing' : 'meditation'}.</p>
       <div class="mp-chips"><span>🫁 ${mins(t.breath)}/5 min</span><span>🧘 ${mins(t.med)}/10 min</span><span>🔥 ${mindStreak()}-day streak</span></div>
       <button class="mp-start" data-p="close">Done</button>

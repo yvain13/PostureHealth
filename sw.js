@@ -1,4 +1,4 @@
-const CACHE = 'posture-v5';
+const CACHE = 'posture-v6';
 const SHELL = ['./', './index.html', './plan.js', './mascot.js', './config.js', './wakelock.js', './stopwatch.js', './mindful.js', './keepawake.mp4', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

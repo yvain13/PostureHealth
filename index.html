@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Posi · Posture Buddy</title>
+<title>Sage · Posture Buddy</title>
 <meta name="theme-color" content="#FFF7F0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1d1a24" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Posi">
+<meta name="apple-mobile-web-app-title" content="Sage">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
@@ -56,18 +56,18 @@
   .bubble { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px; margin-top: 10px; font-size: 14.5px; box-shadow: var(--shadow); }
   .bubble::before { content: ""; position: absolute; top: -7px; left: 44px; width: 12px; height: 12px; background: var(--card); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg); }
 
-  .posi .bob { animation: bob 3s ease-in-out infinite; transform-origin: 100px 170px; }
-  .posi .armL { animation: wave 3s ease-in-out infinite; transform-origin: 46px 116px; }
-  .posi .armR { animation: wave 3s ease-in-out infinite reverse; transform-origin: 154px 116px; }
-  .posi .blink { animation: blink 4.5s infinite; transform-origin: 100px 104px; }
-  .posi .sprout { animation: sway 4s ease-in-out infinite; transform-origin: 100px 50px; }
-  .posi-happy .bob { animation: hop .9s ease-in-out infinite; }
+  .sage .bob { animation: bob 3s ease-in-out infinite; transform-origin: 100px 170px; }
+  .sage .armL { animation: wave 3s ease-in-out infinite; transform-origin: 46px 116px; }
+  .sage .armR { animation: wave 3s ease-in-out infinite reverse; transform-origin: 154px 116px; }
+  .sage .blink { animation: blink 4.5s infinite; transform-origin: 100px 104px; }
+  .sage .sprout { animation: sway 4s ease-in-out infinite; transform-origin: 100px 50px; }
+  .sage-happy .bob { animation: hop .9s ease-in-out infinite; }
   @keyframes bob { 50% { transform: translateY(-4px) scaleY(1.02); } }
   @keyframes hop { 50% { transform: translateY(-10px); } }
   @keyframes wave { 50% { transform: rotate(-6deg); } }
   @keyframes sway { 50% { transform: rotate(8deg); } }
   @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
-  @media (prefers-reduced-motion: reduce) { .posi * { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .sage * { animation: none !important; } }
 
   /* Week strip */
   .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; }
@@ -217,7 +217,7 @@
   .breath .mt-art i:nth-child(3) { width: 42px; height: 42px; right: 13px; top: 9px; background: #FFD66B; animation: mbreath 10s ease-in-out infinite .6s; }
   .med .mt-art i:nth-child(1) { width: 110px; height: 110px; right: -22px; top: -26px; background: rgba(255, 255, 255, .22); animation: mbreath 8s ease-in-out infinite; }
   .med .mt-art i:nth-child(2) { width: 14px; height: 14px; left: 18px; top: 22px; background: rgba(255, 255, 255, .5); animation: mfloat 5s ease-in-out infinite; }
-  .mtile .mt-art .posi { position: absolute; right: -2px; top: -4px; animation: mfloat 6s ease-in-out infinite; }
+  .mtile .mt-art .sage { position: absolute; right: -2px; top: -4px; animation: mfloat 6s ease-in-out infinite; }
   @keyframes mbreath { 0%, 100% { transform: scale(.8); } 40% { transform: scale(1.05); } }
   @keyframes mfloat { 50% { transform: translateY(6px); } }
   .mt-done { position: absolute !important; top: 10px; left: 10px; background: rgba(255, 255, 255, .25); border-radius: 999px; padding: 2px 8px; font-weight: 800; font-size: 11.5px !important; }
@@ -258,7 +258,7 @@
   .orb-wrap { position: relative; width: min(72vw, 300px); aspect-ratio: 1; display: grid; place-items: center; }
   .orb-wrap.small { width: 150px; }
   .orb { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; will-change: transform; }
-  .orb .posi { width: 80%; height: 80%; }
+  .orb .sage { width: 80%; height: 80%; }
   .mp-top, .mp-intro, .mp-stage, .mp-bottom { position: relative; z-index: 1; }
   .mp-floaties { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
   .mp-floaties i { position: absolute; bottom: -40px; font-style: normal; font-size: 20px; opacity: .7; animation: floatup 16s linear infinite; }
@@ -289,7 +289,7 @@
 </head>
 <body>
   <header class="hero">
-    <div id="posi"></div>
+    <div id="sage"></div>
     <div class="txt">
       <h1 id="hello"></h1>
       <p id="sub"></p>
@@ -427,7 +427,7 @@ function renderHeader() {
   const st = status(TODAY);
   const type = st.info.session.type;
   const mood = st.done ? 'happy' : type === 'rest' ? 'sleepy' : 'normal';
-  $('posi').innerHTML = mascot(mood, { size: 96 });
+  $('sage').innerHTML = mascot(mood, { size: 96 });
   const greet = curHour < 12 ? 'Good morning' : curHour < 17 ? 'Good afternoon' : 'Good evening';
   $('hello').textContent = `${greet} ${curHour < 17 ? '☀️' : '🌙'}`;
   $('sub').textContent = st.info.beforeStart
@@ -807,7 +807,7 @@ async function init() {
 $('enable').addEventListener('click', async () => {
   try {
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') { setStatus('Permission was not granted. Enable it in iPhone Settings → Notifications → Posi.'); return; }
+    if (perm !== 'granted') { setStatus('Permission was not granted. Enable it in iPhone Settings → Notifications → Sage.'); return; }
     const sub = (await reg.pushManager.getSubscription()) ||
       (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) }));
     setStatus('✅ Subscribed. One last step: save the text below as a GitHub secret.');
