@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Posi · Posture Buddy</title>
+<title>Sage · Posture Buddy</title>
 <meta name="theme-color" content="#FFF7F0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1d1a24" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Posi">
+<meta name="apple-mobile-web-app-title" content="Sage">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
@@ -56,18 +56,18 @@
   .bubble { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px; margin-top: 10px; font-size: 14.5px; box-shadow: var(--shadow); }
   .bubble::before { content: ""; position: absolute; top: -7px; left: 44px; width: 12px; height: 12px; background: var(--card); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg); }
 
-  .posi .bob { animation: bob 3s ease-in-out infinite; transform-origin: 100px 170px; }
-  .posi .armL { animation: wave 3s ease-in-out infinite; transform-origin: 46px 116px; }
-  .posi .armR { animation: wave 3s ease-in-out infinite reverse; transform-origin: 154px 116px; }
-  .posi .blink { animation: blink 4.5s infinite; transform-origin: 100px 104px; }
-  .posi .sprout { animation: sway 4s ease-in-out infinite; transform-origin: 100px 50px; }
-  .posi-happy .bob { animation: hop .9s ease-in-out infinite; }
+  .sage .bob { animation: bob 3s ease-in-out infinite; transform-origin: 100px 170px; }
+  .sage .armL { animation: wave 3s ease-in-out infinite; transform-origin: 46px 116px; }
+  .sage .armR { animation: wave 3s ease-in-out infinite reverse; transform-origin: 154px 116px; }
+  .sage .blink { animation: blink 4.5s infinite; transform-origin: 100px 104px; }
+  .sage .sprout { animation: sway 4s ease-in-out infinite; transform-origin: 100px 50px; }
+  .sage-happy .bob { animation: hop .9s ease-in-out infinite; }
   @keyframes bob { 50% { transform: translateY(-4px) scaleY(1.02); } }
   @keyframes hop { 50% { transform: translateY(-10px); } }
   @keyframes wave { 50% { transform: rotate(-6deg); } }
   @keyframes sway { 50% { transform: rotate(8deg); } }
   @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
-  @media (prefers-reduced-motion: reduce) { .posi * { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .sage * { animation: none !important; } }
 
   /* Week strip */
   .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; }
@@ -173,11 +173,123 @@
   .toast.show { transform: translateX(-50%) translateY(0); }
   .confetti { position: fixed; top: -20px; font-size: 22px; pointer-events: none; animation: fall 1.6s ease-in forwards; z-index: 20; }
   @keyframes fall { to { transform: translateY(105vh) rotate(540deg); opacity: .6; } }
+
+  /* Stopwatch */
+  .sw-face { text-align: center; padding: 6px 0 2px; }
+  .sw-time { font-size: 56px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .sw-time small { font-size: 28px; color: var(--muted); font-weight: 700; }
+  #stopwatch.running .sw-time { color: var(--peach); }
+  .sw-awake { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-top: 4px; opacity: .55; }
+  .sw-awake.on { opacity: 1; color: var(--mint); }
+  .sw-btns { display: flex; gap: 10px; margin-top: 12px; }
+  .sw-btns button { flex: 1; padding: 14px; font-size: 17px; border-radius: 999px; }
+  .sw-btns button#swGo { background: var(--mint); }
+  .sw-btns button#swGo.stop { background: var(--peach); }
+  .sw-laps { margin-top: 8px; max-height: 220px; overflow-y: auto; }
+  .sw-lap { display: flex; gap: 10px; align-items: baseline; padding: 9px 4px; border-top: 1px dashed var(--line); font-variant-numeric: tabular-nums; font-size: 15px; }
+  .sw-lap span { flex: 1; color: var(--muted); font-weight: 700; }
+  .sw-lap em { font-style: normal; color: var(--muted); font-size: 13px; width: 86px; text-align: right; }
+  .sw-lap.fast b { color: var(--mint); }
+  .sw-lap.slow b { color: var(--peach); }
+
+  /* Mindfulness tracker */
+  :root { --m-orange: #FF9F6B; --m-blue: #8A7CF0; }
+  .mtop { display: flex; align-items: center; gap: 8px; }
+  .mring { position: relative; width: 84px; text-align: center; }
+  .mring svg { width: 72px; height: 72px; display: block; margin: 0 auto; }
+  .mring circle:last-child { transition: stroke-dasharray .6s ease; }
+  .mring-in { position: absolute; top: 0; left: 0; right: 0; height: 72px; display: grid; place-content: center; font-weight: 800; font-size: 20px; line-height: 1; }
+  .mring-in small { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .mring span { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .mstat { flex: 1; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: baseline; background: var(--bg); border-radius: 16px; padding: 10px 12px; }
+  .mstat b { font-size: 18px; text-align: right; }
+  .mstat span { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .mtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .mtile { position: relative; overflow: hidden; text-align: left; border-radius: 24px; padding: 14px; min-height: 150px; display: flex; flex-direction: column; justify-content: flex-end; color: #fff; font-weight: 600; }
+  .mtile b { font-size: 21px; position: relative; }
+  .mtile > span { font-size: 12.5px; opacity: .92; position: relative; }
+  .mtile.breath { background: linear-gradient(160deg, #FFC08F, #FF8F66); }
+  .mtile.med { background: linear-gradient(160deg, #B4A5FA, #7F80F0); }
+  .mtile .mt-art { position: absolute; inset: 0; opacity: 1; padding: 0; }
+  .mt-art i { position: absolute; border-radius: 50%; }
+  .breath .mt-art i:nth-child(1) { width: 120px; height: 120px; right: -26px; top: -30px; background: rgba(255, 230, 180, .35); animation: mbreath 10s ease-in-out infinite; }
+  .breath .mt-art i:nth-child(2) { width: 80px; height: 80px; right: -6px; top: -10px; background: rgba(255, 240, 200, .45); animation: mbreath 10s ease-in-out infinite .3s; }
+  .breath .mt-art i:nth-child(3) { width: 42px; height: 42px; right: 13px; top: 9px; background: #FFD66B; animation: mbreath 10s ease-in-out infinite .6s; }
+  .med .mt-art i:nth-child(1) { width: 110px; height: 110px; right: -22px; top: -26px; background: rgba(255, 255, 255, .22); animation: mbreath 8s ease-in-out infinite; }
+  .med .mt-art i:nth-child(2) { width: 14px; height: 14px; left: 18px; top: 22px; background: rgba(255, 255, 255, .5); animation: mfloat 5s ease-in-out infinite; }
+  .mtile .mt-art .sage { position: absolute; right: -2px; top: -4px; animation: mfloat 6s ease-in-out infinite; }
+  @keyframes mbreath { 0%, 100% { transform: scale(.8); } 40% { transform: scale(1.05); } }
+  @keyframes mfloat { 50% { transform: translateY(6px); } }
+  .mt-done { position: absolute !important; top: 10px; left: 10px; background: rgba(255, 255, 255, .25); border-radius: 999px; padding: 2px 8px; font-weight: 800; font-size: 11.5px !important; }
+  .mt-play { position: absolute !important; right: 12px; bottom: 12px; width: 34px; height: 34px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 13px !important; opacity: 1 !important; }
+  .breath .mt-play { color: #FF7F55; }
+  .med .mt-play { color: #6F6FE0; }
+  .mtile > b, .mtile > span:not(.mt-play):not(.mt-done) { padding-right: 36px; }
+  .mweek { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); }
+  .mweek > div { background: var(--bg); border-radius: 12px; padding: 6px 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .mweek > div.today { outline: 2px solid var(--peach); outline-offset: -2px; }
+  .mweek i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+  .mweek i.b { background: var(--m-orange); }
+  .mweek i.m { background: var(--m-blue); }
+  .mweek i.half { opacity: .4; }
+  html.noscroll, html.noscroll body { overflow: hidden; }
+
+  /* Mindfulness player (full screen) */
+  .mplayer { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; color: #fff; text-align: center; overflow-y: auto;
+    padding: calc(env(safe-area-inset-top) + 10px) 20px calc(env(safe-area-inset-bottom) + 24px); animation: mfade .3s ease-out; }
+  .mplayer[hidden] { display: none; }
+  .mplayer.breath { background: radial-gradient(120% 80% at 50% 30%, #FFC9A0 0%, #FF9F6B 55%, #FF8358 100%); }
+  .mplayer.med { background: radial-gradient(120% 80% at 50% 30%, #C3B6FB 0%, #9A8CF3 55%, #7372DD 100%); }
+  @keyframes mfade { from { opacity: 0; } }
+  .mp-top { display: flex; align-items: center; gap: 8px; max-width: 560px; width: 100%; margin: 0 auto; }
+  .mp-kicker { flex: 1; font-weight: 800; font-size: 14px; opacity: .9; }
+  .mp-btn { width: 42px; height: 42px; padding: 0; border-radius: 50%; background: rgba(255, 255, 255, .2); color: #fff; font-size: 17px; }
+  .mp-btn.off { opacity: .55; }
+  .mp-intro, .mp-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 440px; width: 100%; margin: 0 auto; }
+  .mp-intro h2 { font-size: 36px; margin: 18px 0 4px; display: block; }
+  .mp-blurb { font-size: 17px; margin: 0; opacity: .95; }
+  .mp-intro ul { text-align: left; margin: 18px 0 22px; padding: 14px 16px 14px 34px; background: rgba(255, 255, 255, .14); border-radius: 20px; font-size: 14.5px; line-height: 1.5; }
+  .mp-intro li + li { margin-top: 6px; }
+  .mp-start { background: #fff; color: #2b2350; font-size: 18px; padding: 16px 34px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+  .breath .mp-start { color: #F0703F; }
+  .med .mp-start { color: #6460D8; }
+  .mp-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 16px 0 24px; }
+  .mp-chips span { background: rgba(255, 255, 255, .2); border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 13.5px; }
+  .orb-wrap { position: relative; width: min(72vw, 300px); aspect-ratio: 1; display: grid; place-items: center; }
+  .orb-wrap.small { width: 150px; }
+  .orb { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; will-change: transform; }
+  .orb .sage { width: 80%; height: 80%; }
+  .mp-top, .mp-intro, .mp-stage, .mp-bottom { position: relative; z-index: 1; }
+  .mp-floaties { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .mp-floaties i { position: absolute; bottom: -40px; font-style: normal; font-size: 20px; opacity: .7; animation: floatup 16s linear infinite; }
+  .mp-floaties i:nth-child(1) { left: 8%; animation-delay: 0s; }
+  .mp-floaties i:nth-child(2) { left: 26%; animation-delay: -5s; font-size: 16px; }
+  .mp-floaties i:nth-child(3) { left: 48%; animation-delay: -10s; font-size: 14px; }
+  .mp-floaties i:nth-child(4) { left: 66%; animation-delay: -3s; }
+  .mp-floaties i:nth-child(5) { left: 82%; animation-delay: -8s; font-size: 15px; }
+  .mp-floaties i:nth-child(6) { left: 92%; animation-delay: -13s; font-size: 13px; }
+  @keyframes floatup { 0% { transform: translateY(0) rotate(0); opacity: 0; } 10% { opacity: .7; } 90% { opacity: .5; } 100% { transform: translateY(-110vh) rotate(40deg); opacity: 0; } }
+  .breath .orb { background: radial-gradient(circle at 40% 35%, #FFF1C9, #FFD66B 60%, #FFC04D); box-shadow: 0 0 60px rgba(255, 230, 160, .6); transform: scale(.55); }
+  .med .orb { background: radial-gradient(circle at 40% 35%, #FFF6FB, #FFDDEB 70%); box-shadow: 0 0 60px rgba(255, 230, 245, .55); }
+  .halo { position: absolute; inset: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); animation: halo 8s ease-in-out infinite; }
+  .halo.h2 { inset: -12%; background: rgba(255, 255, 255, .07); animation-delay: -4s; }
+  @keyframes halo { 50% { transform: scale(1.06); opacity: .7; } }
+  .mp-cue { font-size: 32px; font-weight: 800; margin-top: 26px; min-height: 1.2em; }
+  .mp-sub { font-size: 15px; font-weight: 700; opacity: .8; min-height: 1.4em; font-variant-numeric: tabular-nums; }
+  .mp-prompt { font-size: 17px; line-height: 1.45; margin: 14px 0 0; min-height: 3em; max-width: 360px; opacity: .95; }
+  .mp-bottom { max-width: 440px; width: 100%; margin: 0 auto; }
+  .mp-bar { height: 6px; border-radius: 9px; background: rgba(255, 255, 255, .25); overflow: hidden; }
+  .mp-bar i { display: block; height: 100%; background: #fff; border-radius: 9px; }
+  .mp-times { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; opacity: .85; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .mp-play { width: 72px; height: 72px; border-radius: 50%; background: #fff; font-size: 22px; padding: 0; margin-top: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+  .breath .mp-play { color: #F0703F; }
+  .med .mp-play { color: #6460D8; }
+  @media (prefers-reduced-motion: reduce) { .mt-art *, .halo, .mp-floaties { animation: none !important; } .mp-floaties { display: none; } }
 </style>
 </head>
 <body>
   <header class="hero">
-    <div id="posi"></div>
+    <div id="sage"></div>
     <div class="txt">
       <h1 id="hello"></h1>
       <p id="sub"></p>
@@ -189,6 +301,12 @@
 
   <h2>✨ Today <small id="todayDate"></small></h2>
   <div class="card" id="today"></div>
+
+  <h2>🧘 Mindfulness <small>5 min breathe · 10 min meditate</small></h2>
+  <div class="card" id="mind"></div>
+
+  <h2>⏱️ Stopwatch</h2>
+  <div class="card" id="stopwatch"></div>
 
   <h2>🗓️ Calendar</h2>
   <div class="card">
@@ -242,6 +360,8 @@
 import { EX, DAY_NAMES, WEEKS, WEEK_NAMES, START_DATE, istNow, dayInfo, reminderFor, scheduleFor } from './plan.js';
 import { VAPID_PUBLIC_KEY } from './config.js';
 import { mascot } from './mascot.js';
+import { initStopwatch } from './stopwatch.js';
+import { initMindful, renderMind, mindFor, mindData, restoreMind } from './mindful.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -307,7 +427,7 @@ function renderHeader() {
   const st = status(TODAY);
   const type = st.info.session.type;
   const mood = st.done ? 'happy' : type === 'rest' ? 'sleepy' : 'normal';
-  $('posi').innerHTML = mascot(mood, { size: 96 });
+  $('sage').innerHTML = mascot(mood, { size: 96 });
   const greet = curHour < 12 ? 'Good morning' : curHour < 17 ? 'Good afternoon' : 'Good evening';
   $('hello').textContent = `${greet} ${curHour < 17 ? '☀️' : '🌙'}`;
   $('sub').textContent = st.info.beforeStart
@@ -356,6 +476,7 @@ function dayView(iso) {
       ${done ? '↩︎ Undo complete' : s.type === 'rest' ? '🌙 Mark rest day done' : '✕ Mark day complete'}
     </button>
 
+    ${mindLine(iso)}
     <div class="sub">How does your back feel?</div>
     <div class="feel">${FACES.map((f, k) => `<button class="${r.feel === k + 1 ? 'on' : ''}" data-act="feel" data-iso="${iso}" data-v="${k + 1}" aria-label="${k + 1} of 5">${f}</button>`).join('')}</div>
     <div class="feel-lbl"><span>Sore / stiff</span><span>Feeling great</span></div>
@@ -370,6 +491,13 @@ function dayView(iso) {
     <div>${(r.notes || []).map((e, k) => `
       <div class="entry"><time>${new Date(e.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</time><span>${esc(e.text)}</span>
       <button data-act="delnote" data-iso="${iso}" data-k="${k}" aria-label="Delete entry">×</button></div>`).join('')}</div>`;
+}
+
+function mindLine(iso) {
+  const m = mindFor(iso);
+  if (!m.breath && !m.med) return '';
+  const parts = [m.breath && `🫁 ${Math.round(m.breath / 60)} min breathing`, m.med && `🧘 ${Math.round(m.med / 60)} min meditation`].filter(Boolean);
+  return `<div class="note" style="background:var(--lav-soft)">${parts.join(' · ')}</div>`;
 }
 
 function renderToday() {
@@ -579,11 +707,11 @@ function stopMic() {
 
 // ---------- Export / import ----------
 function summary() {
-  const days = Object.keys(log).sort();
+  const days = [...new Set([...Object.keys(log), ...Object.keys(mindData())])].sort();
   const lines = [
     `# My posture log`,
     `Exported ${niceDate(TODAY)}. Plan: "Gentle Restart" (started ${START_DATE}), ${WEEKS}-week progression, rest days Wed & Sun.`,
-    `Back feel scale: 1 = sore/stiff … 5 = feeling great.`,
+    `Back feel scale: 1 = sore/stiff … 5 = feeling great. Mindfulness goal: 5 min slow breathing + 10 min meditation a day.`,
     '',
   ];
   for (const iso of days) {
@@ -594,6 +722,8 @@ function summary() {
     if (r.feel) lines.push(`- Back feel: ${r.feel}/5`);
     const did = s.items.filter((_, k) => r.checks?.[k]).map((x) => `${EX[x.ex].name} ${x.dose}`);
     if (did.length) lines.push(`- Did: ${did.join('; ')}`);
+    const m = mindFor(iso);
+    if (m.breath || m.med) lines.push(`- Mindful: ${Math.round((m.breath || 0) / 60)} min breathing, ${Math.round((m.med || 0) / 60)} min meditation`);
     for (const e of r.notes || []) lines.push(`- Note: ${e.text}`);
     lines.push('');
   }
@@ -608,7 +738,7 @@ $('copySummary').onclick = async () => {
 };
 
 $('download').onclick = async () => {
-  const data = JSON.stringify({ app: 'posture-health', version: 1, exportedAt: new Date().toISOString(), startDate: START_DATE, log }, null, 2);
+  const data = JSON.stringify({ app: 'posture-health', version: 1, exportedAt: new Date().toISOString(), startDate: START_DATE, log, mind: mindData() }, null, 2);
   const name = `posture-log-${TODAY}.json`;
   const file = new File([data], name, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
@@ -627,17 +757,29 @@ $('importFile').onchange = async (e) => {
     const data = JSON.parse(await f.text());
     const incoming = data.log || data;
     if (typeof incoming !== 'object') throw new Error('bad file');
-    const n = Object.keys(incoming).length;
+    const n = new Set([...Object.keys(incoming), ...Object.keys(data.mind || {})]).size;
     if (!confirm(`Restore ${n} day(s) from this backup? Days in the backup replace the same days on this phone.`)) return;
     Object.assign(log, incoming);
     localStorage.setItem(KEY, JSON.stringify(log));
-    rerender(); toast('Backup restored ✅');
+    restoreMind(data.mind);
+    rerender(); renderMind(); toast('Backup restored ✅');
   } catch { toast('That file doesn\'t look like a backup'); }
   e.target.value = '';
 };
 
 // ---------- First render ----------
 renderHeader(); renderToday(); renderCal(); renderHelping();
+initMindful({ root: $('mind'), today: TODAY, addDays, toast, onChange: () => rerender() });
+initStopwatch($('stopwatch'));
+
+// iOS keeps a home-screen app suspended in memory, so it can wake up on a new day still showing yesterday.
+// Reload when the date has changed (not in the middle of a mindfulness session; the stopwatch survives a reload).
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (istNow().toISOString().slice(0, 10) === TODAY) return;
+  if (document.querySelector('.mplayer:not([hidden])')) return;
+  location.reload();
+});
 const focus = renderDesk();
 if (params.get('h')) $('deskLabel').scrollIntoView({ block: 'start' });
 if (params.get('open')) openSheet(params.get('open'));
@@ -674,7 +816,7 @@ async function init() {
 $('enable').addEventListener('click', async () => {
   try {
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') { setStatus('Permission was not granted. Enable it in iPhone Settings → Notifications → Posi.'); return; }
+    if (perm !== 'granted') { setStatus('Permission was not granted. Enable it in iPhone Settings → Notifications → Sage.'); return; }
     const sub = (await reg.pushManager.getSubscription()) ||
       (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) }));
     setStatus('✅ Subscribed. One last step: save the text below as a GitHub secret.');

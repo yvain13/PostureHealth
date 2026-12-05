@@ -1,0 +1,379 @@
+// Mindfulness: a 5-minute paced breathing session and a 10-minute guided meditation,
+// with a daily tracker. Everything is stored on the phone, next to the posture log.
+//
+// Why these sessions:
+// - Breathing: slow breathing at about 6 breaths a minute (in 4 s, out 6 s) is the pace with the
+//   most research behind it for raising heart-rate variability. The longer out-breath is the calming part.
+// - Meditation: a common beginner structure: settle, notice the body and sounds, count breaths 1 to 10,
+//   scan the body from head to feet, let the mind rest, then come back slowly.
+import { keepAwake, allowSleep } from './wakelock.js';
+import { mascot } from './mascot.js';
+
+export const MIND_KEY = 'posi-mind-v1';
+const PREFS_KEY = 'posi-mind-prefs-v1';
+const MIN_LOG = 60; // a session ended early is logged if it lasted at least a minute
+
+// data[iso] = { breath: seconds, med: seconds, n: sessions }
+let data = {};
+try { data = JSON.parse(localStorage.getItem(MIND_KEY)) || {}; } catch {}
+let prefs = { sound: true, voice: true };
+try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS_KEY)) }; } catch {}
+
+const persist = () => localStorage.setItem(MIND_KEY, JSON.stringify(data));
+export const mindFor = (iso) => data[iso] || {};
+export const mindData = () => data;
+export function restoreMind(obj) {
+  if (obj && typeof obj === 'object') { Object.assign(data, obj); persist(); }
+}
+
+const IN = 4, OUT = 6, CYCLE = IN + OUT;
+const PHASE_EMOJI = { Settle: '🪷', Notice: '👂', Count: '🔢', 'Body scan': '🫧', 'Free mind': '☁️', 'Come back': '🌅', Breathe: '🌸', 'Get comfortable': '🪷' };
+const SESSIONS = {
+  breath: {
+    title: 'Breathe', mins: 5, secs: 300, lead: 6, tag: 'Slow breathing',
+    blurb: 'Breathe in for 4, out for 6. Six slow breaths a minute to settle the body.',
+    how: ['Sit tall with your shoulders soft, or lie down.', 'Breathe in through your nose as the circle grows, and out as it shrinks.',
+      'Keep it gentle and quiet. If you feel light-headed, breathe normally for a moment.'],
+    script: [
+      [0, 'Get comfortable', 'Breathe in as the circle grows, and out as it shrinks.'],
+      [60, 'Breathe', 'Let your shoulders drop on every out-breath.'],
+      [150, 'Breathe', 'If your mind wanders, gently come back to the breath.'],
+      [240, 'Breathe', 'Soften your jaw and your belly.'],
+      [285, 'Breathe', 'Last few breaths.'],
+    ],
+  },
+  med: {
+    title: 'Meditate', mins: 10, secs: 600, lead: 0, tag: 'Guided basics',
+    blurb: 'Settle in, count the breath, scan the body, then let the mind be free.',
+    how: ['Sit comfortably on a chair or cushion, back tall but not stiff.', 'Follow the prompts. Turn on the voice guide to keep your eyes closed.',
+      'Wandering thoughts are normal. Noticing them is the practice.'],
+    script: [
+      [0, 'Settle', 'Sit comfortably, back tall but not stiff. Rest your hands on your legs.'],
+      [20, 'Settle', 'Take three deep breaths. In through the nose, and out through the mouth.'],
+      [45, 'Settle', 'Let your eyes gently close, and let the breath find its natural rhythm.'],
+      [70, 'Notice', 'Notice the points of contact. Your feet on the floor, your body on the seat.'],
+      [100, 'Notice', 'Notice any sounds around you. Let them come and go.'],
+      [130, 'Count', 'Begin silently counting the breath. One as you breathe in, two as you breathe out, up to ten. Then start again at one.'],
+      [190, 'Count', 'If you lose count, that is fine. Simply start again at one.'],
+      [250, 'Count', 'Thoughts will come. Notice them, and come back to the counting.'],
+      [300, 'Body scan', 'Let go of the counting. Bring your attention to the top of your head.'],
+      [330, 'Body scan', 'Move slowly down to your face. Soften the forehead, the eyes, the jaw.'],
+      [365, 'Body scan', 'Now the neck and shoulders. Let the shoulders drop away from your ears.'],
+      [400, 'Body scan', 'The arms and hands. Notice warmth, tingling, or nothing at all.'],
+      [435, 'Body scan', 'The chest and upper back. Feel them rise and fall with each breath.'],
+      [470, 'Body scan', 'The belly and lower back. Let any tightness soften.'],
+      [505, 'Body scan', 'The hips and legs, all the way down to your feet.'],
+      [540, 'Free mind', 'Now let the mind be completely free. Nothing to do, nowhere to focus.'],
+      [575, 'Come back', 'Come back to the feeling of your body on the seat. Wiggle your fingers and toes.'],
+      [592, 'Come back', 'When you are ready, gently open your eyes.'],
+    ],
+  },
+};
+
+// ---------- Sound and voice ----------
+let ac = null;
+function audio() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function tone(f1, f2, dur, vol = 0.05) {
+  const a = prefs.sound && audio();
+  if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+  o.type = 'sine';
+  o.frequency.setValueAtTime(f1, t);
+  o.frequency.linearRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + Math.min(1, dur / 3));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function chime() {
+  const a = prefs.sound && audio();
+  if (!a) return;
+  for (const [f, v] of [[528, 0.12], [792, 0.05], [1056, 0.03]]) {
+    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 3.5);
+    o.connect(g).connect(a.destination);
+    o.start(t); o.stop(t + 3.6);
+  }
+}
+function say(text) {
+  if (!prefs.voice || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.85; u.pitch = 1; u.lang = 'en-IN';
+  speechSynthesis.speak(u);
+}
+
+// ---------- Helpers ----------
+const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+const ease = (p) => (1 - Math.cos(Math.PI * p)) / 2;
+const mins = (sec) => Math.round((sec || 0) / 60);
+const calmSage = (size = 100) => mascot('calm', { size });
+const happySage = (size = 100) => mascot('happy', { size });
+
+// ---------- Tracker card ----------
+let ctx = null; // { root, today, addDays, toast, onChange }
+
+export function initMindful(opts) {
+  ctx = opts;
+  ctx.root.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mind]');
+    if (b) openPlayer(b.dataset.mind);
+  });
+  buildPlayer();
+  renderMind();
+}
+
+function mindStreak() {
+  const { today, addDays } = ctx;
+  let d = today, s = 0;
+  const did = (iso) => ((mindFor(iso).breath || 0) + (mindFor(iso).med || 0)) >= MIN_LOG;
+  if (!did(d)) d = addDays(d, -1);
+  while (did(d) && s < 1000) { s++; d = addDays(d, -1); }
+  return s;
+}
+
+function ring(frac, color, label, value, goal) {
+  const r = 26, c = 2 * Math.PI * r, f = Math.min(1, frac);
+  return `<div class="mring">
+    <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--line)" stroke-width="7"/>
+      <circle cx="32" cy="32" r="${r}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round"
+        stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/></svg>
+    <div class="mring-in">${f >= 1 ? '✓' : value}<small>${f >= 1 ? '' : '/' + goal}</small></div>
+    <span>${label}</span></div>`;
+}
+
+export function renderMind() {
+  const { root, today, addDays } = ctx;
+  const t = mindFor(today);
+  const week = Array.from({ length: 7 }, (_, k) => addDays(today, k - 6));
+  const weekMins = week.reduce((a, d) => a + mins((mindFor(d).breath || 0) + (mindFor(d).med || 0)), 0);
+  const L = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  root.innerHTML = `
+    <div class="mtop">
+      ${ring((t.breath || 0) / SESSIONS.breath.secs, 'var(--m-orange)', 'Breathing', mins(t.breath), 5)}
+      ${ring((t.med || 0) / SESSIONS.med.secs, 'var(--m-blue)', 'Meditation', mins(t.med), 10)}
+      <div class="mstat"><b>🔥 ${mindStreak()}</b><span>day streak</span><b>${weekMins}</b><span>min this week</span></div>
+    </div>
+    <div class="mtiles">
+      ${['breath', 'med'].map((k) => {
+        const S = SESSIONS[k], done = (t[k] || 0) >= S.secs;
+        return `<button class="mtile ${k}" data-mind="${k}">
+          <span class="mt-art" aria-hidden="true">${k === 'breath' ? '<i></i><i></i><i></i>' : '<i></i><i></i>'}${calmSage(84)}</span>
+          ${done ? '<span class="mt-done">✓ Done today</span>' : ''}
+          <b>${S.title}</b><span>${S.mins} min · ${S.tag}</span><span class="mt-play">▶</span>
+        </button>`;
+      }).join('')}
+    </div>
+    <div class="mweek">${week.map((d) => {
+      const m = mindFor(d);
+      const dow = new Date(d + 'T12:00:00Z').getUTCDay();
+      return `<div class="${d === today ? 'today' : ''}">${L[dow]}
+        <i class="${(m.breath || 0) >= SESSIONS.breath.secs ? 'b' : (m.breath || 0) >= MIN_LOG ? 'b half' : ''}"></i>
+        <i class="${(m.med || 0) >= SESSIONS.med.secs ? 'm' : (m.med || 0) >= MIN_LOG ? 'm half' : ''}"></i></div>`;
+    }).join('')}</div>
+    <p class="hint">Orange dot = breathing, blue dot = meditation. Faded dot = a shorter session.</p>`;
+}
+
+// ---------- Player ----------
+let P = null;   // player element
+let run = null; // { kind, S, startAt, acc, said, phase }
+let raf = 0;
+
+function buildPlayer() {
+  P = document.createElement('div');
+  P.className = 'mplayer';
+  P.hidden = true;
+  P.setAttribute('role', 'dialog');
+  P.setAttribute('aria-modal', 'true');
+  document.body.appendChild(P);
+  P.addEventListener('click', onPlayerClick);
+}
+
+const elapsed = () => (run.acc + (run.startAt ? Date.now() - run.startAt : 0)) / 1000;
+const sessionTime = () => Math.max(0, elapsed() - run.S.lead);
+
+const floaties = `<div class="mp-floaties" aria-hidden="true"><i>✨</i><i>🌸</i><i>⭐</i><i>🫧</i><i>💛</i><i>✨</i></div>`;
+function topBar() {
+  return `${floaties}<div class="mp-top">
+    <button class="mp-btn" data-p="close" aria-label="Close">✕</button>
+    <span class="mp-kicker">${run.S.title} · ${run.S.mins} min</span>
+    <button class="mp-btn ${prefs.sound ? '' : 'off'}" data-p="sound" aria-label="Sound">${prefs.sound ? '🔔' : '🔕'}</button>
+    <button class="mp-btn ${prefs.voice ? '' : 'off'}" data-p="voice" aria-label="Voice guide">${prefs.voice ? '🗣️' : '🤐'}</button>
+  </div>`;
+}
+
+function openPlayer(kind) {
+  const S = SESSIONS[kind];
+  run = { kind, S, startAt: null, acc: 0, said: -1, phase: '', started: false };
+  P.className = `mplayer ${kind}`;
+  P.innerHTML = `${topBar()}
+    <div class="mp-intro">
+      <div class="orb-wrap small"><div class="halo"></div><div class="orb">${calmSage(110)}</div></div>
+      <h2>${S.title}</h2>
+      <p class="mp-blurb">${S.blurb}</p>
+      <ul>${S.how.map((h) => `<li>${h}</li>`).join('')}</ul>
+      <button class="mp-start" data-p="start">▶ Begin · ${S.mins} min</button>
+    </div>`;
+  P.hidden = false;
+  document.documentElement.classList.add('noscroll');
+}
+
+function startRun() {
+  audio(); // unlock audio on this tap (iOS needs a user gesture)
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  run.started = true;
+  run.startAt = Date.now();
+  keepAwake('mindful');
+  P.innerHTML = `${topBar()}
+    <div class="mp-stage">
+      <div class="orb-wrap"><div class="halo h1"></div><div class="halo h2"></div><div class="orb" id="mpOrb">${calmSage(200)}</div></div>
+      <div class="mp-cue" id="mpCue"></div>
+      <div class="mp-sub" id="mpSub"></div>
+      <p class="mp-prompt" id="mpPrompt"></p>
+    </div>
+    <div class="mp-bottom">
+      <div class="mp-bar"><i id="mpBar"></i></div>
+      <div class="mp-times"><span id="mpEl">0:00</span><span id="mpLeft"></span></div>
+      <button class="mp-play" data-p="pause" id="mpPlay" aria-label="Pause">❚❚</button>
+    </div>`;
+  chime();
+  loop();
+}
+
+function loop() {
+  cancelAnimationFrame(raf);
+  if (!run?.started) return;
+  const S = run.S, e = elapsed(), t = sessionTime();
+  const q = (id) => P.querySelector('#' + id);
+  if (!q('mpOrb')) return;
+
+  // Script prompt (speak each one once; after a long pause in the background, only the latest).
+  let idx = -1;
+  for (let k = 0; k < S.script.length; k++) if (t >= S.script[k][0]) idx = k;
+  if (idx > run.said) {
+    run.said = idx;
+    say(S.script[idx][2]);
+    if (run.kind === 'med' && idx > 0 && S.script[idx][1] !== S.script[idx - 1][1]) chime();
+  }
+  const [, phaseName, prompt] = S.script[Math.max(0, idx)];
+  q('mpPrompt').textContent = prompt;
+
+  let scale, cue, sub;
+  if (run.kind === 'breath') {
+    if (e < S.lead) {
+      scale = 0.55; cue = 'Get ready ✨'; sub = String(Math.ceil(S.lead - e));
+    } else {
+      const c = t % CYCLE, inhale = c < IN;
+      const p = inhale ? c / IN : (c - IN) / OUT;
+      scale = inhale ? 0.55 + 0.45 * ease(p) : 1 - 0.45 * ease(p);
+      cue = inhale ? 'Breathe in 🌸' : 'Breathe out 🍃';
+      sub = `${Math.ceil(inhale ? IN - c : CYCLE - c)} · breath ${Math.min(Math.floor(t / CYCLE) + 1, S.secs / CYCLE)} of ${S.secs / CYCLE}`;
+      const ph = `${Math.floor(t / CYCLE)}${inhale}`;
+      if (ph !== run.phase && run.startAt) {
+        run.phase = ph;
+        if (inhale) tone(196, 294, IN * 0.95, 0.04); else tone(294, 196, OUT * 0.95, 0.035);
+      }
+    }
+  } else {
+    scale = 0.9 + 0.05 * Math.sin((t * 2 * Math.PI) / 10);
+    cue = `${phaseName} ${PHASE_EMOJI[phaseName] || ''}`;
+    sub = '';
+  }
+  q('mpOrb').style.transform = `scale(${scale.toFixed(4)})`;
+  q('mpCue').textContent = run.startAt ? cue : 'Paused 💤';
+  q('mpSub').textContent = sub;
+  q('mpBar').style.width = `${Math.min(100, (t / S.secs) * 100)}%`;
+  q('mpEl').textContent = mmss(t);
+  q('mpLeft').textContent = '-' + mmss(Math.max(0, S.secs - t));
+
+  if (t >= S.secs) return finish(S.secs);
+  if (run.startAt) raf = requestAnimationFrame(loop);
+}
+
+function togglePause() {
+  const btn = P.querySelector('#mpPlay');
+  if (run.startAt) {
+    run.acc += Date.now() - run.startAt; run.startAt = null;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    btn.textContent = '▶'; btn.setAttribute('aria-label', 'Resume');
+    loop();
+  } else {
+    run.startAt = Date.now();
+    btn.textContent = '❚❚'; btn.setAttribute('aria-label', 'Pause');
+    loop();
+  }
+}
+
+function log(kind, secs) {
+  const r = data[ctx.today] ||= {};
+  r[kind] = (r[kind] || 0) + Math.round(secs);
+  r.n = (r.n || 0) + 1;
+  persist();
+  renderMind();
+  ctx.onChange?.();
+}
+
+function finish(secs) {
+  cancelAnimationFrame(raf);
+  const kind = run.kind, S = run.S;
+  run.started = false;
+  allowSleep('mindful');
+  chime();
+  log(kind, secs);
+  const t = mindFor(ctx.today);
+  say(kind === 'breath' ? 'Well done. Notice how you feel now.' : 'Well done. Take this calm with you into the rest of your day.');
+  P.innerHTML = `${topBar()}
+    <div class="mp-intro mp-done">
+      <div class="orb-wrap small"><div class="halo"></div><div class="orb">${happySage(120)}</div></div>
+      <h2>Nice work 🌿</h2>
+      <p class="mp-blurb">Sage is so proud of you 💛</p>
+      <p class="mp-blurb">${Math.round(secs / 60)} mindful minute${Math.round(secs / 60) === 1 ? '' : 's'} of ${S.title.toLowerCase() === 'breathe' ? 'breathing' : 'meditation'}.</p>
+      <div class="mp-chips"><span>🫁 ${mins(t.breath)}/5 min</span><span>🧘 ${mins(t.med)}/10 min</span><span>🔥 ${mindStreak()}-day streak</span></div>
+      <button class="mp-start" data-p="close">Done</button>
+    </div>`;
+}
+
+function closePlayer() {
+  cancelAnimationFrame(raf);
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  if (run?.started) {
+    const t = sessionTime();
+    if (t >= MIN_LOG) { log(run.kind, t); ctx.toast?.(`Logged ${Math.round(t / 60)} min 🌿`); }
+  }
+  allowSleep('mindful');
+  run = null;
+  P.hidden = true;
+  P.innerHTML = '';
+  document.documentElement.classList.remove('noscroll');
+}
+
+function onPlayerClick(e) {
+  const b = e.target.closest('[data-p]');
+  if (!b || !run) return;
+  switch (b.dataset.p) {
+    case 'close': return closePlayer();
+    case 'start': return startRun();
+    case 'pause': return togglePause();
+    case 'sound':
+      prefs.sound = !prefs.sound; break;
+    case 'voice':
+      prefs.voice = !prefs.voice;
+      if (!prefs.voice && 'speechSynthesis' in window) speechSynthesis.cancel();
+      break;
+  }
+  localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  b.classList.toggle('off', !prefs[b.dataset.p]);
+  b.textContent = b.dataset.p === 'sound' ? (prefs.sound ? '🔔' : '🔕') : (prefs.voice ? '🗣️' : '🤐');
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && run?.started) loop();
+});

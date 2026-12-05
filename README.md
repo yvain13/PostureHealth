@@ -1,4 +1,4 @@
-# Posi · Posture Buddy
+# Sage · Posture Buddy
 
 An iPhone home-screen web app (PWA) hosted on GitHub Pages. Every 2 hours between **9 AM and 9 PM IST** it sends a posture reminder with the exercise names in the notification. Tap the notification to see how to do each one.
 
@@ -54,10 +54,16 @@ Week 1 starts on `START_DATE` in `plan.js` (Monday 30 Nov 2026). Rope is done in
 ## The app
 
 - **Today**: tick off each exercise. When everything is ticked, or you tap **Mark day complete**, the day gets a ✕ on the calendar.
+- **🧘 Mindfulness**: two sessions with a full-screen, calm player, and a tracker (daily rings, streak, minutes this week, a 7-day dot strip).
+  - **Breathe, 5 min**: paced slow breathing, in for 4 s and out for 6 s (6 breaths a minute). An orb grows and shrinks with the breath, with soft rising and falling tones. Breathing near 6 breaths a minute has the most research behind it for raising heart-rate variability, and a longer out-breath helps you calm down.
+  - **Meditate, 10 min**: a guided beginner structure: settle, notice the body and sounds, count breaths 1 to 10, scan the body from head to feet, let the mind rest, then come back slowly. Prompts appear on screen and can be read aloud (🗣️ voice guide) so you can keep your eyes closed; a chime marks each new part.
+  - Ending a session early still logs it if it lasted at least a minute. Mindful minutes show in the day sheet, the Claude summary and the backup.
+- **⏱️ Stopwatch**: start, pause, laps (fastest lap in green, slowest in peach) and reset. It keeps the right time if the app is backgrounded or reloaded.
+- **Screen stays on** while the stopwatch runs or a mindfulness session is open (`wakelock.js`). It uses the Screen Wake Lock API, and where that is missing (iPhone home-screen apps before iOS 18.4) it plays a tiny silent video (`keepawake.mp4`) to stop the screen dimming.
 - **Calendar**: tap any day to see its plan, tick items, rate how your back feels (1–5) and add notes. Use **🎙️ Speak** where the browser supports speech-to-text; otherwise use the iPhone keyboard's dictation mic.
 - **Is it helping?**: back-feel ratings over the last 14 days next to the days you completed.
 - **My data**: everything is stored on the phone (`localStorage`). **Copy summary for Claude** gives you a Markdown log to paste into a chat. **Download backup** saves JSON, and **Restore** loads it back.
-- The mascot, Posi, lives in `mascot.js`. The icons are rendered from it.
+- The mascot, Sage, lives in `mascot.js`. The icons are rendered from it.
 
 ## Setup
 
