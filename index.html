@@ -111,6 +111,9 @@
 
   textarea { width: 100%; min-height: 76px; background: var(--bg); color: var(--text); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; font: inherit; font-size: 15px; resize: vertical; }
   textarea:focus { outline: none; border-color: var(--peach); }
+  .good { display: grid; gap: 8px; }
+  .good-in { width: 100%; background: var(--bg); color: var(--text); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; font: inherit; font-size: 15px; }
+  .good-in:focus { outline: none; border-color: var(--peach); }
   .row { display: flex; gap: 8px; margin-top: 8px; }
   .row button { flex: 1; }
   .mic.rec { background: #e8546c; animation: pulse 1.2s infinite; }
@@ -375,13 +378,13 @@ const niceDate = (iso, opts = { weekday: 'long', day: 'numeric', month: 'long' }
   new Date(iso + 'T12:00:00Z').toLocaleDateString('en-IN', { ...opts, timeZone: 'UTC' });
 
 // ---------- Storage ----------
-// log[iso] = { done, checks: {index: true}, feel: 1-5, notes: [{ at, text }] }
+// log[iso] = { done, checks: {index: true}, feel: 1-5, notes: [{ at, text }], good: ['', '', ''] }
 const KEY = 'posture-log-v1';
 let log = {};
 try { log = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
 const rec = (iso) => log[iso] || { checks: {}, notes: [] };
 function save(iso, r) {
-  const empty = !r.done && !r.feel && !Object.keys(r.checks || {}).length && !(r.notes || []).length;
+  const empty = !r.done && !r.feel && !Object.keys(r.checks || {}).length && !(r.notes || []).length && !(r.good || []).some(Boolean);
   if (empty) delete log[iso]; else log[iso] = r;
   localStorage.setItem(KEY, JSON.stringify(log));
 }
@@ -512,7 +515,11 @@ function dayView(iso) {
     ${SR ? '' : '<p class="hint">Tip: tap the 🎙️ on your iPhone keyboard to dictate instead of typing.</p>'}
     <div>${(r.notes || []).map((e, k) => `
       <div class="entry"><time>${new Date(e.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</time><span>${esc(e.text)}</span>
-      <button data-act="delnote" data-iso="${iso}" data-k="${k}" aria-label="Delete entry">×</button></div>`).join('')}</div>`;
+      <button data-act="delnote" data-iso="${iso}" data-k="${k}" aria-label="Delete entry">×</button></div>`).join('')}</div>
+
+    <div class="sub">Three good things about today 🌼</div>
+    <div class="good">${[0, 1, 2].map((k) => `<input type="text" class="good-in" data-iso="${iso}" data-k="${k}" ${future ? 'disabled' : ''}
+      value="${esc((r.good || [])[k] || '')}" placeholder="${['e.g. the breeze on the balcony', 'e.g. a good chat with someone', 'e.g. finished that video edit'][k]}">`).join('')}</div>`;
 }
 
 function mindLine(iso) {
@@ -543,7 +550,7 @@ function renderCal() {
     const t = x.info.session.type;
     const cls = ['c', t === 'rest' && 'rest', t === 'light' && 'light', x.done && 'done', x.partial && 'partial',
       iso === TODAY && 'today', iso < TODAY && !x.info.beforeStart && !x.done && t !== 'rest' && !x.partial && 'missed',
-      x.r.notes?.length && 'noted'].filter(Boolean).join(' ');
+      (x.r.notes?.length || x.r.good?.some(Boolean)) && 'noted'].filter(Boolean).join(' ');
     html += `<button class="${cls}" data-open="${iso}" aria-label="${niceDate(iso)}"><span class="n">${d}</span><span class="em">${x.info.session.emoji}</span></button>`;
   }
   $('cal').innerHTML = html;
@@ -675,6 +682,19 @@ document.addEventListener('click', (e) => {
   if (ta && draft) ta.value = draft;
 });
 
+// Three good things: autosave each line when it changes.
+document.addEventListener('change', (e) => {
+  const el = e.target.closest('.good-in');
+  if (!el) return;
+  const iso = el.dataset.iso, r = structuredClone(rec(iso));
+  r.checks ||= {}; r.notes ||= [];
+  r.good = [0, 1, 2].map((k) => (r.good || [])[k] || '');
+  r.good[Number(el.dataset.k)] = el.value.trim();
+  if (!r.good.some(Boolean)) delete r.good;
+  save(iso, r);
+  if (el.value.trim()) toast('Saved 🌼');
+});
+
 function celebrate(type) {
   toast(type === 'rest' ? 'Rest day logged 🌙' : 'Day complete! ✕ 🎉');
   if (type === 'rest' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -747,6 +767,8 @@ function summary() {
     const m = mindFor(iso);
     if (m.breath || m.med) lines.push(`- Mindful: ${Math.round((m.breath || 0) / 60)} min breathing, ${Math.round((m.med || 0) / 60)} min meditation`);
     for (const e of r.notes || []) lines.push(`- Note: ${e.text}`);
+    const good = (r.good || []).filter(Boolean);
+    if (good.length) lines.push(`- Grateful for: ${good.join('; ')}`);
     lines.push('');
   }
   if (!days.length) lines.push('(No entries yet.)');
