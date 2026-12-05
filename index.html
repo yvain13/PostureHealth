@@ -193,7 +193,7 @@
   .sw-lap.slow b { color: var(--peach); }
 
   /* Mindfulness tracker */
-  :root { --m-orange: #FF8A4C; --m-blue: #4F6BED; }
+  :root { --m-orange: #FF9F6B; --m-blue: #8A7CF0; }
   .mtop { display: flex; align-items: center; gap: 8px; }
   .mring { position: relative; width: 84px; text-align: center; }
   .mring svg { width: 72px; height: 72px; display: block; margin: 0 auto; }
@@ -208,21 +208,22 @@
   .mtile { position: relative; overflow: hidden; text-align: left; border-radius: 24px; padding: 14px; min-height: 150px; display: flex; flex-direction: column; justify-content: flex-end; color: #fff; font-weight: 600; }
   .mtile b { font-size: 21px; position: relative; }
   .mtile > span { font-size: 12.5px; opacity: .92; position: relative; }
-  .mtile.breath { background: linear-gradient(160deg, #FFA15C, #FF7A45); }
-  .mtile.med { background: linear-gradient(160deg, #6B84FF, #3E52D6); }
+  .mtile.breath { background: linear-gradient(160deg, #FFC08F, #FF8F66); }
+  .mtile.med { background: linear-gradient(160deg, #B4A5FA, #7F80F0); }
   .mtile .mt-art { position: absolute; inset: 0; opacity: 1; padding: 0; }
   .mt-art i { position: absolute; border-radius: 50%; }
   .breath .mt-art i:nth-child(1) { width: 120px; height: 120px; right: -26px; top: -30px; background: rgba(255, 230, 180, .35); animation: mbreath 10s ease-in-out infinite; }
   .breath .mt-art i:nth-child(2) { width: 80px; height: 80px; right: -6px; top: -10px; background: rgba(255, 240, 200, .45); animation: mbreath 10s ease-in-out infinite .3s; }
   .breath .mt-art i:nth-child(3) { width: 42px; height: 42px; right: 13px; top: 9px; background: #FFD66B; animation: mbreath 10s ease-in-out infinite .6s; }
-  .med .mt-art i { width: 86px; height: 86px; right: -8px; top: -12px; background: #FFC94D; animation: mfloat 6s ease-in-out infinite; }
-  .med .mt-art .face { position: absolute; width: 86px; height: 86px; right: -8px; top: -12px; animation: mfloat 6s ease-in-out infinite; }
+  .med .mt-art i:nth-child(1) { width: 110px; height: 110px; right: -22px; top: -26px; background: rgba(255, 255, 255, .22); animation: mbreath 8s ease-in-out infinite; }
+  .med .mt-art i:nth-child(2) { width: 14px; height: 14px; left: 18px; top: 22px; background: rgba(255, 255, 255, .5); animation: mfloat 5s ease-in-out infinite; }
+  .mtile .mt-art .posi { position: absolute; right: -2px; top: -4px; animation: mfloat 6s ease-in-out infinite; }
   @keyframes mbreath { 0%, 100% { transform: scale(.8); } 40% { transform: scale(1.05); } }
   @keyframes mfloat { 50% { transform: translateY(6px); } }
   .mt-done { position: absolute !important; top: 10px; left: 10px; background: rgba(255, 255, 255, .25); border-radius: 999px; padding: 2px 8px; font-weight: 800; font-size: 11.5px !important; }
   .mt-play { position: absolute !important; right: 12px; bottom: 12px; width: 34px; height: 34px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 13px !important; opacity: 1 !important; }
-  .breath .mt-play { color: #FF7A45; }
-  .med .mt-play { color: #3E52D6; }
+  .breath .mt-play { color: #FF7F55; }
+  .med .mt-play { color: #6F6FE0; }
   .mtile > b, .mtile > span:not(.mt-play):not(.mt-done) { padding-right: 36px; }
   .mweek { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); }
   .mweek > div { background: var(--bg); border-radius: 12px; padding: 6px 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -237,8 +238,8 @@
   .mplayer { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; color: #fff; text-align: center; overflow-y: auto;
     padding: calc(env(safe-area-inset-top) + 10px) 20px calc(env(safe-area-inset-bottom) + 24px); animation: mfade .3s ease-out; }
   .mplayer[hidden] { display: none; }
-  .mplayer.breath { background: radial-gradient(120% 80% at 50% 30%, #FFB27A 0%, #FF8A4C 55%, #F0683A 100%); }
-  .mplayer.med { background: radial-gradient(120% 80% at 50% 30%, #5C74F5 0%, #3346C4 60%, #1F2A86 100%); }
+  .mplayer.breath { background: radial-gradient(120% 80% at 50% 30%, #FFC9A0 0%, #FF9F6B 55%, #FF8358 100%); }
+  .mplayer.med { background: radial-gradient(120% 80% at 50% 30%, #C3B6FB 0%, #9A8CF3 55%, #7372DD 100%); }
   @keyframes mfade { from { opacity: 0; } }
   .mp-top { display: flex; align-items: center; gap: 8px; max-width: 560px; width: 100%; margin: 0 auto; }
   .mp-kicker { flex: 1; font-weight: 800; font-size: 14px; opacity: .9; }
@@ -250,16 +251,26 @@
   .mp-intro ul { text-align: left; margin: 18px 0 22px; padding: 14px 16px 14px 34px; background: rgba(255, 255, 255, .14); border-radius: 20px; font-size: 14.5px; line-height: 1.5; }
   .mp-intro li + li { margin-top: 6px; }
   .mp-start { background: #fff; color: #2b2350; font-size: 18px; padding: 16px 34px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
-  .breath .mp-start { color: #E8602E; }
-  .med .mp-start { color: #3346C4; }
+  .breath .mp-start { color: #F0703F; }
+  .med .mp-start { color: #6460D8; }
   .mp-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 16px 0 24px; }
   .mp-chips span { background: rgba(255, 255, 255, .2); border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 13.5px; }
   .orb-wrap { position: relative; width: min(72vw, 300px); aspect-ratio: 1; display: grid; place-items: center; }
   .orb-wrap.small { width: 150px; }
   .orb { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; will-change: transform; }
-  .orb .face { width: 70%; height: 70%; }
+  .orb .posi { width: 80%; height: 80%; }
+  .mp-top, .mp-intro, .mp-stage, .mp-bottom { position: relative; z-index: 1; }
+  .mp-floaties { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .mp-floaties i { position: absolute; bottom: -40px; font-style: normal; font-size: 20px; opacity: .7; animation: floatup 16s linear infinite; }
+  .mp-floaties i:nth-child(1) { left: 8%; animation-delay: 0s; }
+  .mp-floaties i:nth-child(2) { left: 26%; animation-delay: -5s; font-size: 16px; }
+  .mp-floaties i:nth-child(3) { left: 48%; animation-delay: -10s; font-size: 14px; }
+  .mp-floaties i:nth-child(4) { left: 66%; animation-delay: -3s; }
+  .mp-floaties i:nth-child(5) { left: 82%; animation-delay: -8s; font-size: 15px; }
+  .mp-floaties i:nth-child(6) { left: 92%; animation-delay: -13s; font-size: 13px; }
+  @keyframes floatup { 0% { transform: translateY(0) rotate(0); opacity: 0; } 10% { opacity: .7; } 90% { opacity: .5; } 100% { transform: translateY(-110vh) rotate(40deg); opacity: 0; } }
   .breath .orb { background: radial-gradient(circle at 40% 35%, #FFF1C9, #FFD66B 60%, #FFC04D); box-shadow: 0 0 60px rgba(255, 230, 160, .6); transform: scale(.55); }
-  .med .orb { background: radial-gradient(circle at 40% 35%, #FFE7A3, #FFC94D 70%); box-shadow: 0 0 60px rgba(255, 210, 120, .35); }
+  .med .orb { background: radial-gradient(circle at 40% 35%, #FFF6FB, #FFDDEB 70%); box-shadow: 0 0 60px rgba(255, 230, 245, .55); }
   .halo { position: absolute; inset: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); animation: halo 8s ease-in-out infinite; }
   .halo.h2 { inset: -12%; background: rgba(255, 255, 255, .07); animation-delay: -4s; }
   @keyframes halo { 50% { transform: scale(1.06); opacity: .7; } }
@@ -271,9 +282,9 @@
   .mp-bar i { display: block; height: 100%; background: #fff; border-radius: 9px; }
   .mp-times { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; opacity: .85; margin-top: 6px; font-variant-numeric: tabular-nums; }
   .mp-play { width: 72px; height: 72px; border-radius: 50%; background: #fff; font-size: 22px; padding: 0; margin-top: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
-  .breath .mp-play { color: #E8602E; }
-  .med .mp-play { color: #3346C4; }
-  @media (prefers-reduced-motion: reduce) { .mt-art *, .halo { animation: none !important; } }
+  .breath .mp-play { color: #F0703F; }
+  .med .mp-play { color: #6460D8; }
+  @media (prefers-reduced-motion: reduce) { .mt-art *, .halo, .mp-floaties { animation: none !important; } .mp-floaties { display: none; } }
 </style>
 </head>
 <body>

@@ -7,6 +7,7 @@
 // - Meditation: a common beginner structure: settle, notice the body and sounds, count breaths 1 to 10,
 //   scan the body from head to feet, let the mind rest, then come back slowly.
 import { keepAwake, allowSleep } from './wakelock.js';
+import { mascot } from './mascot.js';
 
 export const MIND_KEY = 'posi-mind-v1';
 const PREFS_KEY = 'posi-mind-prefs-v1';
@@ -26,6 +27,7 @@ export function restoreMind(obj) {
 }
 
 const IN = 4, OUT = 6, CYCLE = IN + OUT;
+const PHASE_EMOJI = { Settle: '🪷', Notice: '👂', Count: '🔢', 'Body scan': '🫧', 'Free mind': '☁️', 'Come back': '🌅', Breathe: '🌸', 'Get comfortable': '🪷' };
 const SESSIONS = {
   breath: {
     title: 'Breathe', mins: 5, secs: 300, lead: 6, tag: 'Slow breathing',
@@ -113,9 +115,8 @@ function say(text) {
 const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 const ease = (p) => (1 - Math.cos(Math.PI * p)) / 2;
 const mins = (sec) => Math.round((sec || 0) / 60);
-const calmFace = `<svg viewBox="0 0 100 100" class="face" aria-hidden="true"><g fill="none" stroke="#2b2350" stroke-width="3.5" stroke-linecap="round">
-  <path d="M33 50 q6 5 12 0"/><path d="M55 50 q6 5 12 0"/><path d="M44 62 q6 5 12 0"/></g>
-  <ellipse cx="30" cy="60" rx="6" ry="4" fill="#ff8fa3" opacity=".45"/><ellipse cx="70" cy="60" rx="6" ry="4" fill="#ff8fa3" opacity=".45"/></svg>`;
+const calmPosi = (size = 100) => mascot('calm', { size });
+const happyPosi = (size = 100) => mascot('happy', { size });
 
 // ---------- Tracker card ----------
 let ctx = null; // { root, today, addDays, toast, onChange }
@@ -165,7 +166,7 @@ export function renderMind() {
       ${['breath', 'med'].map((k) => {
         const S = SESSIONS[k], done = (t[k] || 0) >= S.secs;
         return `<button class="mtile ${k}" data-mind="${k}">
-          <span class="mt-art" aria-hidden="true">${k === 'breath' ? '<i></i><i></i><i></i>' : `<i></i>${calmFace}`}</span>
+          <span class="mt-art" aria-hidden="true">${k === 'breath' ? '<i></i><i></i><i></i>' : '<i></i><i></i>'}${calmPosi(84)}</span>
           ${done ? '<span class="mt-done">✓ Done today</span>' : ''}
           <b>${S.title}</b><span>${S.mins} min · ${S.tag}</span><span class="mt-play">▶</span>
         </button>`;
@@ -199,8 +200,9 @@ function buildPlayer() {
 const elapsed = () => (run.acc + (run.startAt ? Date.now() - run.startAt : 0)) / 1000;
 const sessionTime = () => Math.max(0, elapsed() - run.S.lead);
 
+const floaties = `<div class="mp-floaties" aria-hidden="true"><i>✨</i><i>🌸</i><i>⭐</i><i>🫧</i><i>💛</i><i>✨</i></div>`;
 function topBar() {
-  return `<div class="mp-top">
+  return `${floaties}<div class="mp-top">
     <button class="mp-btn" data-p="close" aria-label="Close">✕</button>
     <span class="mp-kicker">${run.S.title} · ${run.S.mins} min</span>
     <button class="mp-btn ${prefs.sound ? '' : 'off'}" data-p="sound" aria-label="Sound">${prefs.sound ? '🔔' : '🔕'}</button>
@@ -214,7 +216,7 @@ function openPlayer(kind) {
   P.className = `mplayer ${kind}`;
   P.innerHTML = `${topBar()}
     <div class="mp-intro">
-      <div class="orb-wrap small"><div class="halo"></div><div class="orb">${kind === 'med' ? calmFace : ''}</div></div>
+      <div class="orb-wrap small"><div class="halo"></div><div class="orb">${calmPosi(110)}</div></div>
       <h2>${S.title}</h2>
       <p class="mp-blurb">${S.blurb}</p>
       <ul>${S.how.map((h) => `<li>${h}</li>`).join('')}</ul>
@@ -232,7 +234,7 @@ function startRun() {
   keepAwake('mindful');
   P.innerHTML = `${topBar()}
     <div class="mp-stage">
-      <div class="orb-wrap"><div class="halo h1"></div><div class="halo h2"></div><div class="orb" id="mpOrb">${run.kind === 'med' ? calmFace : ''}</div></div>
+      <div class="orb-wrap"><div class="halo h1"></div><div class="halo h2"></div><div class="orb" id="mpOrb">${calmPosi(200)}</div></div>
       <div class="mp-cue" id="mpCue"></div>
       <div class="mp-sub" id="mpSub"></div>
       <p class="mp-prompt" id="mpPrompt"></p>
@@ -267,12 +269,12 @@ function loop() {
   let scale, cue, sub;
   if (run.kind === 'breath') {
     if (e < S.lead) {
-      scale = 0.55; cue = 'Get ready'; sub = String(Math.ceil(S.lead - e));
+      scale = 0.55; cue = 'Get ready ✨'; sub = String(Math.ceil(S.lead - e));
     } else {
       const c = t % CYCLE, inhale = c < IN;
       const p = inhale ? c / IN : (c - IN) / OUT;
       scale = inhale ? 0.55 + 0.45 * ease(p) : 1 - 0.45 * ease(p);
-      cue = inhale ? 'Breathe in' : 'Breathe out';
+      cue = inhale ? 'Breathe in 🌸' : 'Breathe out 🍃';
       sub = `${Math.ceil(inhale ? IN - c : CYCLE - c)} · breath ${Math.min(Math.floor(t / CYCLE) + 1, S.secs / CYCLE)} of ${S.secs / CYCLE}`;
       const ph = `${Math.floor(t / CYCLE)}${inhale}`;
       if (ph !== run.phase && run.startAt) {
@@ -282,11 +284,11 @@ function loop() {
     }
   } else {
     scale = 0.9 + 0.05 * Math.sin((t * 2 * Math.PI) / 10);
-    cue = phaseName;
+    cue = `${phaseName} ${PHASE_EMOJI[phaseName] || ''}`;
     sub = '';
   }
   q('mpOrb').style.transform = `scale(${scale.toFixed(4)})`;
-  q('mpCue').textContent = run.startAt ? cue : 'Paused';
+  q('mpCue').textContent = run.startAt ? cue : 'Paused 💤';
   q('mpSub').textContent = sub;
   q('mpBar').style.width = `${Math.min(100, (t / S.secs) * 100)}%`;
   q('mpEl').textContent = mmss(t);
@@ -330,8 +332,9 @@ function finish(secs) {
   say(kind === 'breath' ? 'Well done. Notice how you feel now.' : 'Well done. Take this calm with you into the rest of your day.');
   P.innerHTML = `${topBar()}
     <div class="mp-intro mp-done">
-      <div class="orb-wrap small"><div class="halo"></div><div class="orb">${calmFace}</div></div>
+      <div class="orb-wrap small"><div class="halo"></div><div class="orb">${happyPosi(120)}</div></div>
       <h2>Nice work 🌿</h2>
+      <p class="mp-blurb">Posi is so proud of you 💛</p>
       <p class="mp-blurb">${Math.round(secs / 60)} mindful minute${Math.round(secs / 60) === 1 ? '' : 's'} of ${S.title.toLowerCase() === 'breathe' ? 'breathing' : 'meditation'}.</p>
       <div class="mp-chips"><span>🫁 ${mins(t.breath)}/5 min</span><span>🧘 ${mins(t.med)}/10 min</span><span>🔥 ${mindStreak()}-day streak</span></div>
       <button class="mp-start" data-p="close">Done</button>
