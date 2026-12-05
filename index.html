@@ -47,7 +47,11 @@
   /* Hero */
   .hero { display: flex; align-items: center; gap: 12px; }
   .hero .txt { flex: 1; min-width: 0; }
-  .hero h1 { margin: 0; font-size: 26px; letter-spacing: -.01em; line-height: 1.15; }
+  .hero h1 { margin: 0; font-size: 26px; letter-spacing: -.01em; line-height: 1.15; cursor: pointer; }
+  .nameform { display: flex; gap: 8px; margin-top: 8px; }
+  .nameform input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 9px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--text); }
+  .nameform input:focus { outline: none; border-color: var(--peach); }
+  .nameform button { padding: 9px 16px; }
   .hero p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
   .chip { font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--butter-soft); }
@@ -291,7 +295,7 @@
   <header class="hero">
     <div id="sage"></div>
     <div class="txt">
-      <h1 id="hello"></h1>
+      <h1 id="hello" title="Tap to change your name"></h1>
       <p id="sub"></p>
       <div class="chips" id="chips"></div>
     </div>
@@ -409,18 +413,30 @@ function streak() {
   return s;
 }
 
+// {n} is replaced by your name (or dropped if you haven't set one).
 const CHEERS = [
-  'Tiny reps, big changes. Let\'s do today\'s bit! 🌷',
-  'Your future back says thank you already 💛',
-  'Shoulders down, chin tucked, you\'ve got this! ✨',
+  'Tiny reps, big changes. Let\'s do today\'s bit, {n}! 🌷',
+  'Your future back says thank you already, {n} 💛',
+  'Shoulders down, chin tucked, you\'ve got this, {n}! ✨',
   'Slow and steady wins the posture race 🐢',
   'Every bridge you do is a gift to your lower back 🍑',
   'Just start with the rope. The rest follows 🎵',
   'Consistency beats intensity. Show up, that\'s it 🌱',
+  'So happy to see you, {n}! Ready for today\'s bit? 🌼',
 ];
-const REST_CHEERS = ['Rest day! Muscles grow while you chill 🌙', 'Recovery is training too. Be gentle today 🫶', 'Take it easy. A little walk is plenty 🍃'];
-const DONE_CHEERS = ['You did it! I\'m so proud of you 🎉', 'Done and dusted! Your spine is doing a happy dance 💃', 'Another ✕ on the calendar. Look at you go! 🌟'];
+const REST_CHEERS = ['Rest day, {n}! Muscles grow while you chill 🌙', 'Recovery is training too. Be gentle today 🫶', 'Take it easy. A little walk is plenty 🍃'];
+const DONE_CHEERS = ['You did it, {n}! I\'m so proud of you 🎉', 'Done and dusted! Your spine is doing a happy dance 💃', 'Another ✕ on the calendar. Look at you go! 🌟'];
 const pick = (arr, iso) => arr[[...iso].reduce((a, c) => a + c.charCodeAt(0), 0) % arr.length];
+
+// ---------- Your name ----------
+const NAME_KEY = 'sage-name-v1';
+let myName = localStorage.getItem(NAME_KEY) || '';
+const withName = (t) => (myName ? t.replaceAll('{n}', myName) : t.replace(/,? \{n\}/g, ''));
+function setName(n) {
+  myName = String(n || '').trim().slice(0, 30);
+  if (myName) localStorage.setItem(NAME_KEY, myName); else localStorage.removeItem(NAME_KEY);
+  renderHeader();
+}
 
 // ---------- Header ----------
 function renderHeader() {
@@ -428,15 +444,21 @@ function renderHeader() {
   const type = st.info.session.type;
   const mood = st.done ? 'happy' : type === 'rest' ? 'sleepy' : 'normal';
   $('sage').innerHTML = mascot(mood, { size: 96 });
-  const greet = curHour < 12 ? 'Good morning' : curHour < 17 ? 'Good afternoon' : 'Good evening';
-  $('hello').textContent = `${greet} ${curHour < 17 ? '☀️' : '🌙'}`;
+  const greet = curHour < 5 ? 'Hello, night owl' : curHour < 12 ? 'Good morning' : curHour < 17 ? 'Good afternoon' : 'Good evening';
+  $('hello').textContent = `${greet}${myName ? ', ' + myName : ''} ${curHour >= 5 && curHour < 17 ? '☀️' : '🌙'}`;
   $('sub').textContent = st.info.beforeStart
     ? `New plan starts ${niceDate(START_DATE, { weekday: 'short', day: 'numeric', month: 'short' })}`
     : `Week ${st.info.week + 1}${st.info.week === WEEKS - 1 ? '+' : ''} · ${WEEK_NAMES[st.info.week]}`;
   const s = streak();
   const weekDone = weekDays().filter((d) => status(d).done).length;
   $('chips').innerHTML = `<span class="chip">🔥 ${s}-day streak</span><span class="chip mint">✅ ${weekDone} this week</span>`;
-  $('bubble').textContent = st.done ? pick(DONE_CHEERS, TODAY) : type === 'rest' ? pick(REST_CHEERS, TODAY) : pick(CHEERS, TODAY);
+  if (!myName) {
+    $('bubble').innerHTML = `Hi! I'm Sage, your posture buddy 🌱 What should I call you?
+      <form class="nameform" id="nameForm"><input id="nameInput" maxlength="30" autocomplete="given-name" placeholder="Your name" aria-label="Your name"><button>Save</button></form>`;
+    $('nameForm').onsubmit = (e) => { e.preventDefault(); const v = $('nameInput').value.trim(); if (v) { setName(v); toast(`Nice to meet you, ${myName}! 💛`); } };
+  } else {
+    $('bubble').textContent = withName(st.done ? pick(DONE_CHEERS, TODAY) : type === 'rest' ? pick(REST_CHEERS, TODAY) : pick(CHEERS, TODAY));
+  }
 
   const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   $('week').innerHTML = weekDays().map((d, k) => {
@@ -738,7 +760,7 @@ $('copySummary').onclick = async () => {
 };
 
 $('download').onclick = async () => {
-  const data = JSON.stringify({ app: 'posture-health', version: 1, exportedAt: new Date().toISOString(), startDate: START_DATE, log, mind: mindData() }, null, 2);
+  const data = JSON.stringify({ app: 'posture-health', version: 1, exportedAt: new Date().toISOString(), startDate: START_DATE, log, mind: mindData(), name: myName }, null, 2);
   const name = `posture-log-${TODAY}.json`;
   const file = new File([data], name, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
@@ -762,14 +784,20 @@ $('importFile').onchange = async (e) => {
     Object.assign(log, incoming);
     localStorage.setItem(KEY, JSON.stringify(log));
     restoreMind(data.mind);
+    if (data.name && !myName) setName(data.name);
     rerender(); renderMind(); toast('Backup restored ✅');
   } catch { toast('That file doesn\'t look like a backup'); }
   e.target.value = '';
 };
 
+$('hello').onclick = () => {
+  const v = prompt('What should Sage call you?', myName);
+  if (v !== null) setName(v);
+};
+
 // ---------- First render ----------
 renderHeader(); renderToday(); renderCal(); renderHelping();
-initMindful({ root: $('mind'), today: TODAY, addDays, toast, onChange: () => rerender() });
+initMindful({ root: $('mind'), today: TODAY, addDays, toast, onChange: () => rerender(), name: () => myName });
 initStopwatch($('stopwatch'));
 
 // iOS keeps a home-screen app suspended in memory, so it can wake up on a new day still showing yesterday.

@@ -112,6 +112,7 @@ function say(text) {
 }
 
 // ---------- Helpers ----------
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 const ease = (p) => (1 - Math.cos(Math.PI * p)) / 2;
 const mins = (sec) => Math.round((sec || 0) / 60);
@@ -334,7 +335,7 @@ function finish(secs) {
     <div class="mp-intro mp-done">
       <div class="orb-wrap small"><div class="halo"></div><div class="orb">${happySage(120)}</div></div>
       <h2>Nice work 🌿</h2>
-      <p class="mp-blurb">Sage is so proud of you 💛</p>
+      <p class="mp-blurb">Sage is so proud of you${ctx.name?.() ? ', ' + esc(ctx.name()) : ''} 💛</p>
       <p class="mp-blurb">${Math.round(secs / 60)} mindful minute${Math.round(secs / 60) === 1 ? '' : 's'} of ${S.title.toLowerCase() === 'breathe' ? 'breathing' : 'meditation'}.</p>
       <div class="mp-chips"><span>🫁 ${mins(t.breath)}/5 min</span><span>🧘 ${mins(t.med)}/10 min</span><span>🔥 ${mindStreak()}-day streak</span></div>
       <button class="mp-start" data-p="close">Done</button>
