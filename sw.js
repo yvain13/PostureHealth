@@ -1,4 +1,4 @@
-const CACHE = 'posture-v6';
+const CACHE = 'posture-v7';
 const SHELL = ['./', './index.html', './plan.js', './mascot.js', './config.js', './wakelock.js', './stopwatch.js', './mindful.js', './keepawake.mp4', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -17,6 +17,8 @@ self.addEventListener('activate', (e) => {
 // no-cache revalidates with the server instead of reusing the browser's HTTP cache.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  // Let video range requests go straight to the network: iOS won't play a video the worker answers with a full response.
+  if (e.request.headers.has('range')) return;
   e.respondWith(
     fetch(e.request.url, { cache: 'no-cache' })
       .then((res) => {

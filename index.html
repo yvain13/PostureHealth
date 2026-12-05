@@ -771,6 +771,15 @@ $('importFile').onchange = async (e) => {
 renderHeader(); renderToday(); renderCal(); renderHelping();
 initMindful({ root: $('mind'), today: TODAY, addDays, toast, onChange: () => rerender() });
 initStopwatch($('stopwatch'));
+
+// iOS keeps a home-screen app suspended in memory, so it can wake up on a new day still showing yesterday.
+// Reload when the date has changed (not in the middle of a mindfulness session; the stopwatch survives a reload).
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (istNow().toISOString().slice(0, 10) === TODAY) return;
+  if (document.querySelector('.mplayer:not([hidden])')) return;
+  location.reload();
+});
 const focus = renderDesk();
 if (params.get('h')) $('deskLabel').scrollIntoView({ block: 'start' });
 if (params.get('open')) openSheet(params.get('open'));
