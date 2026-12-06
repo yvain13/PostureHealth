@@ -2,8 +2,12 @@
 // with a daily tracker. Everything is stored on the phone, next to the posture log.
 //
 // Why these sessions:
-// - Breathing: slow breathing at about 6 breaths a minute (in 4 s, out 6 s) is the pace with the
-//   most research behind it for raising heart-rate variability. The longer out-breath is the calming part.
+// - Breathing: 4-7-8 (Dr Andrew Weil): in through the nose for 4 s, hold for 7 s, out through the mouth for 8 s.
+//   About 3 breaths a minute, with an out-breath twice as long as the in-breath. Slow breathing with a longer
+//   out-breath felt more relaxing (Van Diest et al. 2014), and 5 minutes a day of structured breathing with holds
+//   or a long exhale lowered anxiety (Balban et al. 2023). The long hold can feel like a lot at first, so the
+//   session says to take a normal breath whenever it does.
+//   Soft generated background music plays under both sessions (see startMusic).
 // - Meditation: a common beginner structure: settle, notice the body and sounds, count breaths 1 to 10,
 //   scan the body from head to feet, let the mind rest, then come back slowly.
 import { keepAwake, allowSleep } from './wakelock.js';
@@ -16,7 +20,7 @@ const MIN_LOG = 60; // a session ended early is logged if it lasted at least a m
 // data[iso] = { breath: seconds, med: seconds, n: sessions }
 let data = {};
 try { data = JSON.parse(localStorage.getItem(MIND_KEY)) || {}; } catch {}
-let prefs = { sound: true, voice: true };
+let prefs = { sound: true, voice: true, music: true };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS_KEY)) }; } catch {}
 
 const persist = () => localStorage.setItem(MIND_KEY, JSON.stringify(data));
@@ -26,17 +30,25 @@ export function restoreMind(obj) {
   if (obj && typeof obj === 'object') { Object.assign(data, obj); persist(); }
 }
 
-const IN = 4, OUT = 6, CYCLE = IN + OUT;
+// Breathing pattern: [phase, seconds]. 19-second cycle, 16 breaths (just over 5 minutes).
+const PATTERN = [['in', 4], ['hold', 7], ['out', 8]];
+const CYCLE = PATTERN.reduce((a, [, d]) => a + d, 0);
+const BREATHS = 16;
+const CUES = { in: 'Breathe in 🌸', hold: 'Hold 🤍', out: 'Breathe out 🍃' };
+// A bell for each phase: a little higher to breathe in, lower to breathe out, softest for the hold.
+const BELLS = { in: [440, 0.09], hold: [392, 0.05], out: [330, 0.09] };
 const PHASE_EMOJI = { Settle: '🪷', Notice: '👂', Count: '🔢', 'Body scan': '🫧', 'Free mind': '☁️', 'Come back': '🌅', Breathe: '🌸', 'Get comfortable': '🪷' };
 const SESSIONS = {
   breath: {
-    title: 'Breathe', mins: 5, secs: 300, lead: 6, tag: 'Slow breathing',
+    title: 'Breathe', mins: 5, secs: BREATHS * CYCLE, lead: 9, tag: '4-7-8 breathing',
     done: 'Well done. Notice how you feel now.',
-    blurb: 'Breathe in for 4, out for 6. Six slow breaths a minute to settle the body.',
-    how: ['Sit tall with your shoulders soft, or lie down.', 'Breathe in through your nose as the circle grows, and out as it shrinks.',
-      'Keep it gentle and quiet. If you feel light-headed, breathe normally for a moment.'],
+    blurb: 'In for 4, hold for 7, out for 8. A soft bell marks each step, with gentle music underneath.',
+    how: ['Sit tall with your shoulders soft, or lie down. Rest the tip of your tongue just behind your top teeth.',
+      'Breathe in quietly through your nose as the circle grows, hold while it stays full, then breathe out slowly through your mouth as it shrinks.',
+      'The hold can feel long at first. If it does, take a normal breath and join in on the next one. Never strain.'],
     script: [
-      [0, 'Get comfortable', 'Breathe in as the circle grows, and out as it shrinks.'],
+      [0, 'Get comfortable', 'Breathe in through your nose for four, hold for seven, then breathe out slowly through your mouth for eight.'],
+      [100, 'Breathe', 'If a hold feels too long, take a normal breath, then join in again.'],
       [60, 'Breathe', 'Let your shoulders drop on every out-breath.'],
       [150, 'Breathe', 'If your mind wanders, gently come back to the breath.'],
       [240, 'Breathe', 'Soften your jaw and your belly.'],
@@ -79,31 +91,102 @@ function audio() {
   if (ac.state === 'suspended') ac.resume();
   return ac;
 }
-function tone(f1, f2, dur, vol = 0.05) {
+// A soft singing-bowl bell: a few inharmonic partials, each a pair of slightly detuned sines
+// (the gentle "wah-wah" shimmer of a real bowl), with a quick strike and a long fade.
+function bell(freq = 528, vol = 0.1, dur = 5) {
   const a = prefs.sound && audio();
   if (!a) return;
-  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
-  o.type = 'sine';
-  o.frequency.setValueAtTime(f1, t);
-  o.frequency.linearRampToValueAtTime(f2, t + dur);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + Math.min(1, dur / 3));
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination);
-  o.start(t); o.stop(t + dur + 0.05);
-}
-function chime() {
-  const a = prefs.sound && audio();
-  if (!a) return;
-  for (const [f, v] of [[528, 0.12], [792, 0.05], [1056, 0.03]]) {
-    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
-    o.type = 'sine'; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(v, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 3.5);
-    o.connect(g).connect(a.destination);
-    o.start(t); o.stop(t + 3.6);
+  const t = a.currentTime;
+  const out = a.createGain();
+  out.gain.value = vol;
+  out.connect(a.destination);
+  for (const [ratio, amp, decay] of [[1, 1, 1], [2.32, 0.4, 0.7], [4.25, 0.18, 0.45], [6.63, 0.07, 0.3]]) {
+    for (const detune of [-0.6, 0.6]) {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine';
+      o.frequency.value = freq * ratio + detune * ratio;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(amp / 2, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur * decay);
+      o.connect(g).connect(out);
+      o.start(t); o.stop(t + dur * decay + 0.05);
+    }
   }
+}
+const chime = () => bell(528, 0.16, 6);
+
+// ---------- Background music ----------
+// Generated live, so there are no music files and it never loops audibly: a slow, warm chord pad
+// (A minor 9 → F major 7 → C add 9 → G 6, all in the same key as the bells), with now and then a
+// soft high note, through a gentle low-pass filter and an echo.
+const MUSIC_VOL = 0.05;
+const CHORDS = [[45, 52, 59, 60, 64], [41, 48, 57, 60, 64], [48, 55, 62, 64, 67], [43, 50, 59, 62, 64]];
+const SPARKLE = [69, 72, 74, 76, 79, 81]; // A minor pentatonic, up high
+const CHORD_SECS = 12;
+const hz = (m) => 440 * 2 ** ((m - 69) / 12);
+let music = null;
+
+function playChord() {
+  const a = ac, m = music;
+  if (!a || !m) return;
+  const notes = CHORDS[m.k++ % CHORDS.length], t = a.currentTime, end = t + CHORD_SECS + 6;
+  for (const n of notes) {
+    for (const [type, detune, amp] of [['triangle', -4, 0.11], ['sine', 4, 0.14]]) {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = type; o.frequency.value = hz(n); o.detune.value = detune;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(amp, t + 4);           // slow swell in
+      g.gain.setValueAtTime(amp, t + CHORD_SECS);
+      g.gain.exponentialRampToValueAtTime(0.0001, end);           // overlaps the next chord
+      o.connect(g).connect(m.lp);
+      o.start(t); o.stop(end + 0.1);
+    }
+  }
+  // One or two soft high notes somewhere in the chord.
+  for (let k = 0; k < 1 + (Math.random() < 0.5); k++) {
+    const at = t + 2 + Math.random() * (CHORD_SECS - 4);
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = hz(SPARKLE[Math.floor(Math.random() * SPARKLE.length)]);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(0.05, at + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 4);
+    o.connect(g).connect(m.lp);
+    o.start(at); o.stop(at + 4.1);
+  }
+}
+
+function startMusic() {
+  const a = prefs.music && audio();
+  if (!a || music) return;
+  const t = a.currentTime;
+  const master = a.createGain();
+  master.gain.setValueAtTime(0.0001, t);
+  master.gain.exponentialRampToValueAtTime(MUSIC_VOL, t + 5);
+  const lp = a.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = 0.4;
+  const lfo = a.createOscillator(), lfoAmt = a.createGain(); // the filter slowly opens and closes
+  lfo.frequency.value = 0.04; lfoAmt.gain.value = 400;
+  lfo.connect(lfoAmt).connect(lp.frequency); lfo.start();
+  const delay = a.createDelay(2), fb = a.createGain(), wet = a.createGain();
+  delay.delayTime.value = 0.85; fb.gain.value = 0.35; wet.gain.value = 0.45;
+  lp.connect(master);
+  lp.connect(delay); delay.connect(fb).connect(delay); delay.connect(wet).connect(master);
+  master.connect(a.destination);
+  music = { master, lp, lfo, k: 0, timer: 0 };
+  playChord();
+  music.timer = setInterval(playChord, CHORD_SECS * 1000);
+}
+
+function stopMusic(fade = 2) {
+  const m = music, a = ac;
+  if (!m || !a) return;
+  music = null;
+  clearInterval(m.timer);
+  const t = a.currentTime;
+  m.master.gain.cancelScheduledValues(t);
+  m.master.gain.setValueAtTime(Math.max(m.master.gain.value, 0.0001), t);
+  m.master.gain.exponentialRampToValueAtTime(0.0001, t + fade);
+  setTimeout(() => { try { m.lfo.stop(); m.master.disconnect(); } catch {} }, fade * 1000 + 200);
 }
 // Sage's voice: each prompt was recorded once with Kokoro (an open-source neural voice) into
 // voice/<hash>.mp3 by scripts/voice.py. The file name is a hash of the text, so if a prompt's wording
@@ -266,6 +349,7 @@ function topBar() {
     <span class="mp-kicker">${run.S.title} · ${run.S.mins} min</span>
     <button class="mp-btn ${prefs.sound ? '' : 'off'}" data-p="sound" aria-label="Sound">${prefs.sound ? '🔔' : '🔕'}</button>
     <button class="mp-btn ${prefs.voice ? '' : 'off'}" data-p="voice" aria-label="Voice guide">${prefs.voice ? '🗣️' : '🤐'}</button>
+    <button class="mp-btn ${prefs.music ? '' : 'off'}" data-p="music" aria-label="Background music">${prefs.music ? '🎵' : '🔇'}</button>
   </div>`;
 }
 
@@ -291,6 +375,7 @@ function startRun() {
   audio(); // unlock audio on this tap (iOS needs a user gesture)
   hush();
   preloadVoice(run.S);
+  startMusic();
   run.started = true;
   run.startAt = Date.now();
   keepAwake('mindful');
@@ -333,15 +418,18 @@ function loop() {
     if (e < S.lead) {
       scale = 0.55; cue = 'Get ready ✨'; sub = String(Math.ceil(S.lead - e));
     } else {
-      const c = t % CYCLE, inhale = c < IN;
-      const p = inhale ? c / IN : (c - IN) / OUT;
-      scale = inhale ? 0.55 + 0.45 * ease(p) : 1 - 0.45 * ease(p);
-      cue = inhale ? 'Breathe in 🌸' : 'Breathe out 🍃';
-      sub = `${Math.ceil(inhale ? IN - c : CYCLE - c)} · breath ${Math.min(Math.floor(t / CYCLE) + 1, S.secs / CYCLE)} of ${S.secs / CYCLE}`;
-      const ph = `${Math.floor(t / CYCLE)}${inhale}`;
+      // Which phase of the cycle are we in, and how far through it?
+      let c = t % CYCLE, k = 0;
+      while (c >= PATTERN[k][1]) { c -= PATTERN[k][1]; k++; }
+      const [name, dur] = PATTERN[k], p = c / dur;
+      scale = name === 'in' ? 0.55 + 0.45 * ease(p) : name === 'hold' ? 1 : name === 'out' ? 1 - 0.45 * ease(p) : 0.55;
+      cue = CUES[name];
+      const n = Math.min(Math.floor(t / CYCLE) + 1, BREATHS);
+      sub = `${Math.ceil(dur - c)} · breath ${n} of ${BREATHS}`;
+      const ph = `${Math.floor(t / CYCLE)}-${name}`;
       if (ph !== run.phase && run.startAt) {
         run.phase = ph;
-        if (inhale) tone(196, 294, IN * 0.95, 0.04); else tone(294, 196, OUT * 0.95, 0.035);
+        bell(...BELLS[name]);
       }
     }
   } else {
@@ -365,10 +453,12 @@ function togglePause() {
   if (run.startAt) {
     run.acc += Date.now() - run.startAt; run.startAt = null;
     hush();
+    stopMusic(1.5);
     btn.textContent = '▶'; btn.setAttribute('aria-label', 'Resume');
     loop();
   } else {
     run.startAt = Date.now();
+    startMusic();
     btn.textContent = '❚❚'; btn.setAttribute('aria-label', 'Pause');
     loop();
   }
@@ -389,6 +479,7 @@ function finish(secs) {
   run.started = false;
   allowSleep('mindful');
   chime();
+  stopMusic(8);
   log(kind, secs);
   const t = mindFor(ctx.today);
   say(S.done);
@@ -406,6 +497,7 @@ function finish(secs) {
 function closePlayer() {
   cancelAnimationFrame(raf);
   hush();
+  stopMusic(1);
   if (run?.started) {
     const t = sessionTime();
     if (t >= MIN_LOG) { log(run.kind, t); ctx.toast?.(`Logged ${Math.round(t / 60)} min 🌿`); }
@@ -430,10 +522,14 @@ function onPlayerClick(e) {
       prefs.voice = !prefs.voice;
       if (!prefs.voice) hush(); else if (run.started) preloadVoice(run.S);
       break;
+    case 'music':
+      prefs.music = !prefs.music;
+      if (!prefs.music) stopMusic(1.5); else if (run.started && run.startAt) startMusic();
+      break;
   }
   localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
   b.classList.toggle('off', !prefs[b.dataset.p]);
-  b.textContent = b.dataset.p === 'sound' ? (prefs.sound ? '🔔' : '🔕') : (prefs.voice ? '🗣️' : '🤐');
+  b.textContent = { sound: prefs.sound ? '🔔' : '🔕', voice: prefs.voice ? '🗣️' : '🤐', music: prefs.music ? '🎵' : '🔇' }[b.dataset.p];
 }
 
 document.addEventListener('visibilitychange', () => {
