@@ -2,8 +2,11 @@
 // with a daily tracker. Everything is stored on the phone, next to the posture log.
 //
 // Why these sessions:
-// - Breathing: slow breathing at about 6 breaths a minute (in 4 s, out 6 s) is the pace with the
-//   most research behind it for raising heart-rate variability. The longer out-breath is the calming part.
+// - Breathing: in 4 s, hold 3 s, out 6 s, rest 2 s, which is 4 breaths a minute. Slow breathing has the most research
+//   behind it for raising heart-rate variability. A longer out-breath than in-breath felt more relaxing
+//   (Van Diest et al. 2014), and 5 minutes a day of structured breathing with holds (box breathing)
+//   or a long exhale lowered anxiety more than meditation alone (Balban et al. 2023). Short holds also slow
+//   the breath without the light-headedness some people get from over-breathing at 6 a minute.
 // - Meditation: a common beginner structure: settle, notice the body and sounds, count breaths 1 to 10,
 //   scan the body from head to feet, let the mind rest, then come back slowly.
 import { keepAwake, allowSleep } from './wakelock.js';
@@ -26,17 +29,24 @@ export function restoreMind(obj) {
   if (obj && typeof obj === 'object') { Object.assign(data, obj); persist(); }
 }
 
-const IN = 4, OUT = 6, CYCLE = IN + OUT;
+// Breathing pattern: [phase, seconds]. 15-second cycle, 20 breaths in 5 minutes.
+const PATTERN = [['in', 4], ['hold', 3], ['out', 6], ['rest', 2]];
+const CYCLE = PATTERN.reduce((a, [, d]) => a + d, 0);
+const BREATHS = Math.round(300 / CYCLE);
+const CUES = { in: 'Breathe in 🌸', hold: 'Hold gently 🤍', out: 'Breathe out 🍃', rest: 'Rest ☁️' };
+// A bell for each phase: a little higher to breathe in, lower to breathe out, softest for the pauses.
+const BELLS = { in: [440, 0.09], hold: [392, 0.05], out: [330, 0.09], rest: [294, 0.045] };
 const PHASE_EMOJI = { Settle: '🪷', Notice: '👂', Count: '🔢', 'Body scan': '🫧', 'Free mind': '☁️', 'Come back': '🌅', Breathe: '🌸', 'Get comfortable': '🪷' };
 const SESSIONS = {
   breath: {
-    title: 'Breathe', mins: 5, secs: 300, lead: 6, tag: 'Slow breathing',
+    title: 'Breathe', mins: 5, secs: 300, lead: 8, tag: 'Slow breathing',
     done: 'Well done. Notice how you feel now.',
-    blurb: 'Breathe in for 4, out for 6. Six slow breaths a minute to settle the body.',
-    how: ['Sit tall with your shoulders soft, or lie down.', 'Breathe in through your nose as the circle grows, and out as it shrinks.',
-      'Keep it gentle and quiet. If you feel light-headed, breathe normally for a moment.'],
+    blurb: 'In for 4, hold for 3, out for 6, rest for 2. Four slow breaths a minute, with a soft bell at each step.',
+    how: ['Sit tall with your shoulders soft, or lie down.', 'Breathe in through your nose as the circle grows, hold gently, then breathe out slowly as it shrinks.',
+      'Holds should feel easy, never strained. If they don\'t, just pause softly or breathe normally for a moment.'],
     script: [
-      [0, 'Get comfortable', 'Breathe in as the circle grows, and out as it shrinks.'],
+      [0, 'Get comfortable', 'Breathe in as the circle grows, hold gently, then breathe out slowly as it shrinks.'],
+      [100, 'Breathe', 'Keep the holds soft and easy. There is no need to strain.'],
       [60, 'Breathe', 'Let your shoulders drop on every out-breath.'],
       [150, 'Breathe', 'If your mind wanders, gently come back to the breath.'],
       [240, 'Breathe', 'Soften your jaw and your belly.'],
@@ -79,32 +89,29 @@ function audio() {
   if (ac.state === 'suspended') ac.resume();
   return ac;
 }
-function tone(f1, f2, dur, vol = 0.05) {
+// A soft singing-bowl bell: a few inharmonic partials, each a pair of slightly detuned sines
+// (the gentle "wah-wah" shimmer of a real bowl), with a quick strike and a long fade.
+function bell(freq = 528, vol = 0.1, dur = 5) {
   const a = prefs.sound && audio();
   if (!a) return;
-  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
-  o.type = 'sine';
-  o.frequency.setValueAtTime(f1, t);
-  o.frequency.linearRampToValueAtTime(f2, t + dur);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + Math.min(1, dur / 3));
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination);
-  o.start(t); o.stop(t + dur + 0.05);
-}
-function chime() {
-  const a = prefs.sound && audio();
-  if (!a) return;
-  for (const [f, v] of [[528, 0.12], [792, 0.05], [1056, 0.03]]) {
-    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
-    o.type = 'sine'; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(v, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 3.5);
-    o.connect(g).connect(a.destination);
-    o.start(t); o.stop(t + 3.6);
+  const t = a.currentTime;
+  const out = a.createGain();
+  out.gain.value = vol;
+  out.connect(a.destination);
+  for (const [ratio, amp, decay] of [[1, 1, 1], [2.32, 0.4, 0.7], [4.25, 0.18, 0.45], [6.63, 0.07, 0.3]]) {
+    for (const detune of [-0.6, 0.6]) {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine';
+      o.frequency.value = freq * ratio + detune * ratio;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(amp / 2, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur * decay);
+      o.connect(g).connect(out);
+      o.start(t); o.stop(t + dur * decay + 0.05);
+    }
   }
 }
+const chime = () => bell(528, 0.16, 6);
 // Sage's voice: each prompt was recorded once with Kokoro (an open-source neural voice) into
 // voice/<hash>.mp3 by scripts/voice.py. The file name is a hash of the text, so if a prompt's wording
 // changes and nobody re-records it, that line falls back to the phone's own best voice.
@@ -333,15 +340,18 @@ function loop() {
     if (e < S.lead) {
       scale = 0.55; cue = 'Get ready ✨'; sub = String(Math.ceil(S.lead - e));
     } else {
-      const c = t % CYCLE, inhale = c < IN;
-      const p = inhale ? c / IN : (c - IN) / OUT;
-      scale = inhale ? 0.55 + 0.45 * ease(p) : 1 - 0.45 * ease(p);
-      cue = inhale ? 'Breathe in 🌸' : 'Breathe out 🍃';
-      sub = `${Math.ceil(inhale ? IN - c : CYCLE - c)} · breath ${Math.min(Math.floor(t / CYCLE) + 1, S.secs / CYCLE)} of ${S.secs / CYCLE}`;
-      const ph = `${Math.floor(t / CYCLE)}${inhale}`;
+      // Which phase of the cycle are we in, and how far through it?
+      let c = t % CYCLE, k = 0;
+      while (c >= PATTERN[k][1]) { c -= PATTERN[k][1]; k++; }
+      const [name, dur] = PATTERN[k], p = c / dur;
+      scale = name === 'in' ? 0.55 + 0.45 * ease(p) : name === 'hold' ? 1 : name === 'out' ? 1 - 0.45 * ease(p) : 0.55;
+      cue = CUES[name];
+      const n = Math.min(Math.floor(t / CYCLE) + 1, BREATHS);
+      sub = `${Math.ceil(dur - c)} · breath ${n} of ${BREATHS}`;
+      const ph = `${Math.floor(t / CYCLE)}-${name}`;
       if (ph !== run.phase && run.startAt) {
         run.phase = ph;
-        if (inhale) tone(196, 294, IN * 0.95, 0.04); else tone(294, 196, OUT * 0.95, 0.035);
+        bell(...BELLS[name]);
       }
     }
   } else {
