@@ -1,2 +1,3 @@
 node_modules/
 vapid-private.txt
+__pycache__/

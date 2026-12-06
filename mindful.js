@@ -31,6 +31,7 @@ const PHASE_EMOJI = { Settle: '🪷', Notice: '👂', Count: '🔢', 'Body scan'
 const SESSIONS = {
   breath: {
     title: 'Breathe', mins: 5, secs: 300, lead: 6, tag: 'Slow breathing',
+    done: 'Well done. Notice how you feel now.',
     blurb: 'Breathe in for 4, out for 6. Six slow breaths a minute to settle the body.',
     how: ['Sit tall with your shoulders soft, or lie down.', 'Breathe in through your nose as the circle grows, and out as it shrinks.',
       'Keep it gentle and quiet. If you feel light-headed, breathe normally for a moment.'],
@@ -44,6 +45,7 @@ const SESSIONS = {
   },
   med: {
     title: 'Meditate', mins: 10, secs: 600, lead: 0, tag: 'Guided basics',
+    done: 'Well done. Take this calm with you into the rest of your day.',
     blurb: 'Settle in, count the breath, scan the body, then let the mind be free.',
     how: ['Sit comfortably on a chair or cushion, back tall but not stiff.', 'Follow the prompts. Turn on the voice guide to keep your eyes closed.',
       'Wandering thoughts are normal. Noticing them is the practice.'],
@@ -103,11 +105,67 @@ function chime() {
     o.start(t); o.stop(t + 3.6);
   }
 }
-function say(text) {
-  if (!prefs.voice || !('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
+// Sage's voice: each prompt was recorded once with Kokoro (an open-source neural voice) into
+// voice/<hash>.mp3 by scripts/voice.py. The file name is a hash of the text, so if a prompt's wording
+// changes and nobody re-records it, that line falls back to the phone's own best voice.
+export function voiceId(text) {
+  let h = 0x811c9dc5; // FNV-1a, 32-bit
+  for (const ch of new TextEncoder().encode(text)) { h ^= ch; h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+const clips = new Map(); // text -> Promise<AudioBuffer | null>
+function loadClip(text) {
+  if (!clips.has(text)) {
+    const a = audio();
+    clips.set(text, !a ? Promise.resolve(null) : fetch(`./voice/${voiceId(text)}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then((b) => new Promise((ok, no) => a.decodeAudioData(b, ok, no)))
+      .catch(() => null));
+  }
+  return clips.get(text);
+}
+function preloadVoice(S) {
+  if (!prefs.voice) return;
+  for (const [, , text] of S.script) loadClip(text);
+  loadClip(S.done);
+}
+let voiceSrc = null, sayToken = 0;
+function hush() {
+  sayToken++;
+  try { voiceSrc?.stop(); } catch {}
+  voiceSrc = null;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+let bestVoice;
+function systemVoice() {
+  if (bestVoice !== undefined) return bestVoice;
+  const vs = ('speechSynthesis' in window ? speechSynthesis.getVoices() : []).filter((v) => /^en/i.test(v.lang));
+  const score = (v) => (/premium/i.test(v.name) ? 4 : /enhanced|neural|natural/i.test(v.name) ? 3 : 0) + (/^(Ava|Zoe|Samantha|Karen|Serena|Kate)/.test(v.name) ? 1 : 0);
+  bestVoice = vs.sort((a, b) => score(b) - score(a))[0] || null;
+  return bestVoice;
+}
+if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', () => { bestVoice = undefined; });
+async function say(text) {
+  if (!prefs.voice) return;
+  hush();
+  const token = sayToken;
+  const buf = await loadClip(text);
+  if (token !== sayToken || !prefs.voice) return; // something newer was said, or the session paused
+  const a = audio();
+  if (buf && a) {
+    const src = a.createBufferSource(), g = a.createGain();
+    g.gain.value = 0.9;
+    src.buffer = buf;
+    src.connect(g).connect(a.destination);
+    src.start();
+    voiceSrc = src;
+    return;
+  }
+  if (!('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(text);
-  u.rate = 0.85; u.pitch = 1; u.lang = 'en-IN';
+  const v = systemVoice();
+  if (v) u.voice = v; else u.lang = 'en-GB';
+  u.rate = 0.9;
   speechSynthesis.speak(u);
 }
 
@@ -228,8 +286,11 @@ function openPlayer(kind) {
 }
 
 function startRun() {
+  // Play through the speaker even with the ring/silent switch on (Safari 16.4+).
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   audio(); // unlock audio on this tap (iOS needs a user gesture)
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  hush();
+  preloadVoice(run.S);
   run.started = true;
   run.startAt = Date.now();
   keepAwake('mindful');
@@ -303,7 +364,7 @@ function togglePause() {
   const btn = P.querySelector('#mpPlay');
   if (run.startAt) {
     run.acc += Date.now() - run.startAt; run.startAt = null;
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    hush();
     btn.textContent = '▶'; btn.setAttribute('aria-label', 'Resume');
     loop();
   } else {
@@ -330,7 +391,7 @@ function finish(secs) {
   chime();
   log(kind, secs);
   const t = mindFor(ctx.today);
-  say(kind === 'breath' ? 'Well done. Notice how you feel now.' : 'Well done. Take this calm with you into the rest of your day.');
+  say(S.done);
   P.innerHTML = `${topBar()}
     <div class="mp-intro mp-done">
       <div class="orb-wrap small"><div class="halo"></div><div class="orb">${happySage(120)}</div></div>
@@ -344,7 +405,7 @@ function finish(secs) {
 
 function closePlayer() {
   cancelAnimationFrame(raf);
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  hush();
   if (run?.started) {
     const t = sessionTime();
     if (t >= MIN_LOG) { log(run.kind, t); ctx.toast?.(`Logged ${Math.round(t / 60)} min 🌿`); }
@@ -367,7 +428,7 @@ function onPlayerClick(e) {
       prefs.sound = !prefs.sound; break;
     case 'voice':
       prefs.voice = !prefs.voice;
-      if (!prefs.voice && 'speechSynthesis' in window) speechSynthesis.cancel();
+      if (!prefs.voice) hush(); else if (run.started) preloadVoice(run.S);
       break;
   }
   localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
